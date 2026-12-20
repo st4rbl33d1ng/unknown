@@ -60,3 +60,10 @@
 - Se ignoran user-agents vacíos y señales comunes de bots o monitoreo. El post muestra el total en el odómetro. Los contadores ya están disponibles para el panel admin de la Fase 8.
 - La prueba local abrió el post diez veces con la misma huella y mantuvo el total en 1; otro user-agent y otra IP subieron el total a 3; un Googlebot no lo cambió; sin token no sumó.
 - El panel que liste los totales por post queda en Fase 8 junto con el admin; el contador individual ya se incluye en la respuesta protegida del post.
+
+## Fase 7 — Comentarios
+
+- Los endpoints de lectura y creación de comentarios requieren token activo para la llave del post. El alta guarda alias opcional, texto plano de hasta 2 000 caracteres y se publica al instante.
+- El formulario muestra los comentarios con `textContent`; no interpreta etiquetas ni Markdown. Se añadieron honeypot, validación Turnstile en Siteverify y límite de tres comentarios por IP efímera y llave en diez minutos. D1 solo guarda una huella HMAC, nunca IP ni user-agent.
+- En local se validaron lectura sin token (401), alta, alias vacío como «anónimo», rechazo de token Turnstile ausente (400), honeypot ignorado sin guardar el intento (202), bloqueo del cuarto comentario (429) y render literal de `<script>`.
+- La integración está lista para production, pero falta crear el widget Turnstile real y configurar sus dos valores (sitekey pública en GitHub Actions y secreto en Cloudflare). No se usarán claves de prueba en producción.

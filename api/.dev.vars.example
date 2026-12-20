@@ -3,3 +3,5 @@ TOKEN_SECRET=replace-with-a-random-secret-of-at-least-32-characters
 RATE_LIMIT_SECRET=replace-with-a-different-random-secret-of-at-least-32-characters
 VIEW_FINGERPRINT_SECRET=replace-with-another-independent-random-secret-of-at-least-32-characters
 CORS_ORIGIN=http://127.0.0.1:4321
+# Official always-pass test secret; use a real secret only in Cloudflare production.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

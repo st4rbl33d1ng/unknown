@@ -24,3 +24,13 @@ La API permite CORS solo desde `https://st4rbl33d1ng.github.io`; el entorno
 local usa `http://127.0.0.1:4321`. Para conectar Pages a una API desplegada,
 configura la variable de GitHub Actions `PUBLIC_API_BASE_URL` con el origen del
 Worker, por ejemplo `https://unknow-api.<subdominio>.workers.dev`.
+
+## Comentarios
+
+`GET` y `POST /api/posts/:slug/comments` exigen una llave activa del post.
+Los comentarios se publican al instante como texto plano, con alias opcional,
+Turnstile verificado en el servidor, honeypot y límite de tres envíos por llave
+y huella HMAC de IP en diez minutos. La API nunca guarda la IP. El secreto real
+se configura como `TURNSTILE_SECRET_KEY` en Cloudflare; el sitekey público se
+configura como `PUBLIC_TURNSTILE_SITE_KEY` en GitHub Actions. Los valores de
+`.env.example` son únicamente las claves de prueba oficiales de Cloudflare.

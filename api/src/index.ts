@@ -15,6 +15,7 @@ type Bindings = {
   DB: D1Database;
   TOKEN_SECRET?: string;
   RATE_LIMIT_SECRET?: string;
+  TURNSTILE_SECRET_KEY?: string;
   CORS_ORIGIN?: string;
   VIEW_FINGERPRINT_SECRET?: string;
 };
@@ -45,6 +46,8 @@ const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 const MAX_FAILURES = 5;
 const LOCK_MS = 15 * 60 * 1000;
 const WINDOW_MS = LOCK_MS;
+const COMMENT_RATE_WINDOW_MS = 10 * 60 * 1000;
+const COMMENT_RATE_LIMIT = 3;
 const DUMMY_KEY: KeyRecord = {
   key_id: 'missing-key',
   answer_hash:
@@ -333,6 +336,181 @@ app.get('/api/posts/:slug', requireAccess, async (context) => {
     content: post.content_markdown,
     viewCount: viewRow?.total ?? 0,
   });
+});
+
+type CommentInput = {
+  alias?: unknown;
+  body?: unknown;
+  turnstileToken?: unknown;
+  website?: unknown;
+};
+
+async function authorizedPostKey(
+  database: D1Database,
+  slug: string,
+): Promise<string | null> {
+  const row = await database
+    .prepare(
+      `SELECT pk.key_id FROM posts p JOIN post_keys pk ON pk.post_id = p.id
+       WHERE p.slug = ?1 AND p.status = 'published' LIMIT 1`,
+    )
+    .bind(slug)
+    .first<{ key_id: string }>();
+  return row?.key_id ?? null;
+}
+
+app.get('/api/posts/:slug/comments', requireAccess, async (context) => {
+  const keyId = await authorizedPostKey(
+    context.env.DB,
+    context.req.param('slug'),
+  );
+  if (!keyId || !context.get('activeKeys').has(keyId)) {
+    return context.json({ error: 'La hoja no está disponible.' }, 404);
+  }
+  const rows = await context.env.DB.prepare(
+    `SELECT alias, body, created_at FROM comments
+     WHERE post_id = (SELECT id FROM posts WHERE slug = ?1 AND status = 'published')
+       AND status = 'visible'
+     ORDER BY created_at ASC, id ASC LIMIT 200`,
+  )
+    .bind(context.req.param('slug'))
+    .all<{ alias: string | null; body: string; created_at: string }>();
+  context.header('Cache-Control', 'no-store');
+  return context.json({
+    comments: (rows.results ?? []).map((comment) => ({
+      alias: comment.alias || 'anónimo',
+      body: comment.body,
+      createdAt: comment.created_at,
+    })),
+  });
+});
+
+app.post('/api/posts/:slug/comments', requireAccess, async (context) => {
+  const keyId = await authorizedPostKey(
+    context.env.DB,
+    context.req.param('slug'),
+  );
+  if (!keyId || !context.get('activeKeys').has(keyId)) {
+    return context.json({ error: 'La hoja no está disponible.' }, 404);
+  }
+  if (
+    !context.env.TURNSTILE_SECRET_KEY ||
+    context.env.TURNSTILE_SECRET_KEY.length < 20 ||
+    !secretsAvailable(context.env)
+  ) {
+    return context.json(
+      { error: 'Los comentarios no están disponibles.' },
+      503,
+    );
+  }
+
+  let input: CommentInput;
+  try {
+    input = await context.req.json<CommentInput>();
+  } catch {
+    return context.json({ error: 'Solicitud inválida.' }, 400);
+  }
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    (input.alias !== undefined && typeof input.alias !== 'string') ||
+    typeof input.body !== 'string' ||
+    typeof input.turnstileToken !== 'string' ||
+    typeof input.website !== 'string'
+  ) {
+    return context.json({ error: 'Solicitud inválida.' }, 400);
+  }
+  if (input.website.trim()) return context.json({ ok: true }, 202);
+  const alias = (input.alias ?? '').trim();
+  const body = input.body.trim();
+  if (alias.length > 60 || body.length < 1 || body.length > 2000) {
+    return context.json(
+      { error: 'Revisa el alias y la longitud del comentario.' },
+      400,
+    );
+  }
+  if (input.turnstileToken.length < 1 || input.turnstileToken.length > 2048) {
+    return context.json({ error: 'Completa la comprobación anti-spam.' }, 400);
+  }
+
+  let turnstilePassed = false;
+  try {
+    const verification = await fetch(
+      'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          secret: context.env.TURNSTILE_SECRET_KEY,
+          response: input.turnstileToken,
+        }),
+      },
+    );
+    const result = (await verification.json()) as { success?: boolean };
+    turnstilePassed = verification.ok && result.success === true;
+  } catch {
+    return context.json({ error: 'No se pudo comprobar el anti-spam.' }, 503);
+  }
+  if (!turnstilePassed) {
+    return context.json(
+      { error: 'Completa de nuevo la comprobación anti-spam.' },
+      400,
+    );
+  }
+
+  const ip = context.req.header('cf-connecting-ip') ?? 'local-development';
+  const bucketHash = await hashVisitorKey(
+    context.env.RATE_LIMIT_SECRET,
+    ip,
+    `comment:${keyId}`,
+  );
+  const now = Date.now();
+  const rate = await context.env.DB.prepare(
+    `INSERT INTO comment_rate_limits (bucket_hash, window_started_at, attempts)
+     VALUES (?1, ?2, 1)
+     ON CONFLICT(bucket_hash) DO UPDATE SET
+       attempts = CASE
+         WHEN comment_rate_limits.window_started_at <= ?3 THEN 1
+         ELSE comment_rate_limits.attempts + 1
+       END,
+       window_started_at = CASE
+         WHEN comment_rate_limits.window_started_at <= ?3 THEN ?2
+         ELSE comment_rate_limits.window_started_at
+       END
+     WHERE comment_rate_limits.window_started_at <= ?3
+        OR comment_rate_limits.attempts < ?4`,
+  )
+    .bind(bucketHash, now, now - COMMENT_RATE_WINDOW_MS, COMMENT_RATE_LIMIT)
+    .run();
+  if (!rate.meta.changes) {
+    return context.json(
+      {
+        error:
+          'Has enviado varios comentarios. Prueba de nuevo en unos minutos.',
+      },
+      429,
+    );
+  }
+
+  const post = await context.env.DB.prepare(
+    `SELECT id FROM posts WHERE slug = ?1 AND status = 'published' LIMIT 1`,
+  )
+    .bind(context.req.param('slug'))
+    .first<{ id: string }>();
+  if (!post) return context.json({ error: 'La hoja no está disponible.' }, 404);
+  await context.env.DB.prepare(
+    `INSERT INTO comments (id, post_id, alias, body, status)
+     VALUES (?1, ?2, ?3, ?4, 'visible')`,
+  )
+    .bind(crypto.randomUUID(), post.id, alias || null, body)
+    .run();
+  await context.env.DB.prepare(
+    'DELETE FROM comment_rate_limits WHERE window_started_at <= ?1',
+  )
+    .bind(now - COMMENT_RATE_WINDOW_MS)
+    .run();
+  context.header('Cache-Control', 'no-store');
+  return context.json({ ok: true }, 201);
 });
 
 app.notFound((context) => context.json({ error: 'Not found' }, 404));
