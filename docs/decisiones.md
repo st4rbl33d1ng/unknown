@@ -12,10 +12,9 @@
 
 ## Fase 1 — Esqueleto del proyecto
 
-- Se eligió Astro para el frontend estático. El entorno local usa Node.js 20.18.0; Astro 5 admite Node 20.3+, mientras que la versión principal actual requiere Node 22.23.4+. Por compatibilidad local se fija Astro 5.18.2.
+- Se eligió Astro para el frontend estático.
 - Se usa npm workspaces para mantener `web` y `api` en un único repositorio y un comando raíz para desarrollo, comprobaciones y despliegue.
-- Se fija Wrangler 4.80.0, cuya versión mínima de Node es 20.3, para que el Worker local funcione con el Node instalado. Se fija Hono 4.13.27, compatible con Node 16+, para que la API también pueda ejecutarse en esta máquina y recoger correcciones recientes.
-- El sistema local tiene Node 20.18.1. Se usa la compilación de Astro como comprobación del frontend; se omite `astro check` porque su dependencia más reciente requiere Node 20.19 y falla en este entorno. Se usa Prettier con `prettier-plugin-astro` 0.14.1 para dar formato a los archivos Astro con el Node disponible.
-- Astro se declara como dependencia de desarrollo porque solo se usa para generar el sitio estático; el despliegue contiene únicamente `web/dist`. La auditoría de npm reporta avisos críticos en Astro 5.18.2, cuya corrección disponible requiere una versión principal posterior y Node 22. Se registra para actualizar el runtime y revisar la migración antes de usar Astro con entradas no confiables.
-- El workflow de Pages construye `web/dist` con Node 22 en GitHub Actions antes de publicarlo; así el sitio se genera en CI desde el código fuente del frontend.
+- La auditoría detectó vulnerabilidades en Astro 5.18.2 y herramientas de desarrollo. Para corregirlas se actualizó el entorno desde Node 20.18.1 a Node 22.24.0 LTS (OpenJS/Node.js oficial) y se actualizaron Astro a 7.5.2, Hono a 5.0.3, Wrangler a 4.176.0, ESLint a 10.17.0 y el plugin Astro de Prettier a 1.1.2.
+- Astro se declara como dependencia de desarrollo porque solo genera el sitio estático; el despliegue contiene únicamente `web/dist`. El workflow de Pages instala dependencias y construye ese directorio con la versión fijada en `.nvmrc` antes de publicarlo.
+- SVGO aún dependía de versiones vulnerables de `css-select` y `css-what`; se fijaron las versiones corregidas 7.0.0 y 8.1.0 en el workspace. La compilación y la auditoría completa se validan después del ajuste.
 - El comando raíz `npm run dev` levanta Astro y Wrangler juntos. `npm run deploy` compila, despliega el Worker con Wrangler y hace push para activar el despliegue de Pages por GitHub Actions. Wrangler requiere una sesión local iniciada con `npx wrangler login`.

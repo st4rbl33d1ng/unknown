@@ -6,7 +6,7 @@ la API Hono para Cloudflare Workers en `api`, las migraciones futuras de D1 en
 
 ## Requisitos
 
-- Node.js 20.18 o posterior (Astro 5; el despliegue de GitHub Actions usa Node 22).
+- Node.js 22.24.0 o posterior.
 - npm 10 o posterior.
 
 ## Desarrollo local
