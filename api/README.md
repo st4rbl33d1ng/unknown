@@ -1,0 +1,21 @@
+# Worker API
+
+## Secretos locales
+
+`wrangler dev` lee `api/.dev.vars`. Copia `.dev.vars.example` como `.dev.vars` y
+genera valores aleatorios e independientes de al menos 32 caracteres para
+`TOKEN_SECRET` y `RATE_LIMIT_SECRET`. `.dev.vars` está ignorado por Git. En
+Cloudflare estos valores se configurarán con `wrangler secret put`; nunca se
+guardan en archivos versionados.
+
+## Puerta de acceso
+
+`POST /api/unlock` recibe `{ "slug": "...", "answer": "..." }`. Normaliza
+minúsculas, acentos y espacios, compara PBKDF2-SHA-256 con sal y devuelve un
+token HMAC-SHA-256 de siete días si coincide. El token se presenta como
+`Authorization: Bearer <token>` para leer `GET /api/posts/:slug`.
+
+Cinco respuestas incorrectas activan una espera de 15 minutos; el siguiente
+intento recibe 429. La huella de limitación se calcula con HMAC del secreto de
+rate limit, la IP efímera recibida por Cloudflare y la llave. D1 guarda solo esa
+huella y tiempos, nunca la IP.

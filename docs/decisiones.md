@@ -34,3 +34,11 @@
 - Las llaves de prueba guardan respuesta PBKDF2-SHA-256, sal aleatoria y número de iteraciones. Son hashes de prueba; no se guardan respuestas en texto plano ni se usan como secretos reales.
 - Se creó la base remota `unknow-db` en Cloudflare (región WNAM), se configuró el binding `DB` de Wrangler y se añadieron comandos separados para migrar y consultar D1 local/remota.
 - Las migraciones se aplicaron dos veces localmente (la segunda informó que no había pendientes). La consulta local y remota devolvió 2 llaves, 3 posts, 3 relaciones post-llave y 3 contadores. El ID de D1 queda en `api/wrangler.jsonc`; la sesión OAuth de Wrangler permanece fuera del repositorio.
+
+## Fase 4 — API de acceso
+
+- `POST /api/unlock` recibe slug y respuesta, normaliza mayúsculas/minúsculas, acentos y espacios, y verifica PBKDF2-SHA-256 con sal de 16 bytes y 310 000 iteraciones. Slugs inexistentes ejecutan una verificación ficticia y responden igual que una respuesta incorrecta.
+- El token contiene solo los IDs de llave, versión y caducidad; se firma con HMAC-SHA-256 y dura siete días. `GET /api/posts/:slug` valida el portador y la relación con la llave antes de leer y devolver contenido.
+- Se añadió una tabla de intentos con HMAC del IP efímero y la llave. No se escribe la IP en D1. Cinco fallos activan 15 minutos; el sexto intento recibe 429 y `Retry-After`.
+- Los secretos de desarrollo están en `api/.dev.vars`, ignorado por Git. Se añadió una plantilla sin valores secretos y documentación para configurar secretos reales en Cloudflare más adelante.
+- La migración de rate limit y llave única por post se aplicó en D1 local y remota. El flujo local comprobó: 401 sin token y sin contenido, mensaje idéntico para respuesta incorrecta y slug desconocido, bloqueo desde el sexto intento, normalización, token válido, lectura autorizada y rechazo de token alterado.
