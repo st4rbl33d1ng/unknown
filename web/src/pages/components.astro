@@ -1,0 +1,56 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import NotebookButton from '../components/NotebookButton.astro';
+import TextField from '../components/TextField.astro';
+import SheetCard from '../components/SheetCard.astro';
+import Marquee from '../components/Marquee.astro';
+import Odometer from '../components/Odometer.astro';
+import Divider from '../components/Divider.astro';
+---
+
+<SiteLayout title="Sistema visual // unknow">
+  <main class="shell showcase">
+    <header class="stack">
+      <p class="eyebrow">cuaderno negro · sistema visual 01</p>
+      <h1>archivo de componentes</h1>
+      <p>
+        Superficies oscuras, tinta clara y detalles metálicos en escala de
+        grises.
+      </p>
+    </header>
+    <Marquee text="ARCHIVO EN CONSTRUCCIÓN · SOLO ESCALA DE GRISES · PÁGINA DE PRUEBA" />
+    <section class="demo-grid" aria-label="Componentes del cuaderno">
+      <SheetCard eyebrow="hoja 001" title="Página de cuaderno">
+        <p>
+          Las líneas, el margen y las perforaciones evocan una hoja guardada en
+          un archivo nocturno.
+        </p>
+        <NotebookButton>Botón biselado</NotebookButton>
+      </SheetCard>
+      <div class="stack">
+        <h2>Controles</h2>
+        <TextField id="alias" label="Alias" placeholder="anónimo" />
+        <TextField
+          id="question"
+          label="Respuesta de llave"
+          placeholder="escribe aquí"
+          type="password"
+        />
+        <NotebookButton type="submit">Guardar nota</NotebookButton>
+      </div>
+      <div class="stack">
+        <h2>Visitas</h2>
+        <p>
+          Este post lleva <Odometer value={128} label="visitas" /> lecturas.
+        </p>
+        <Divider label="detalle de archivo" />
+        <p class="eyebrow">NOTA 08 · ESTADO: GUARDADO</p>
+      </div>
+    </section>
+    <footer>
+      <a class="ui" href="/unknow/">
+        ← volver a portada
+      </a>
+    </footer>
+  </main>
+</SiteLayout>

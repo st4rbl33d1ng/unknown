@@ -1,0 +1,10 @@
+---
+interface Props {
+  label?: string;
+}
+const { label = 'fin de sección' } = Astro.props;
+---
+
+<div class="divider" role="separator">
+  <span>{label}</span>
+</div>

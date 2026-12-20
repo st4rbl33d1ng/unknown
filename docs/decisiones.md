@@ -19,3 +19,11 @@
 - SVGO aún dependía de versiones vulnerables de `css-select` y `css-what`; se fijaron las versiones corregidas 7.0.0 y 8.1.0 en el workspace. La compilación y la auditoría completa se validan después del ajuste.
 - El lockfile npm generado en Windows omitió el binario Linux opcional de Rolldown. Se añadió `@rolldown/binding-linux-x64-gnu` como dependencia opcional raíz para que aparezca en el lockfile y `npm ci` pueda instalarlo tanto en Windows como en GitHub Actions Linux.
 - El comando raíz `npm run dev` levanta Astro y Wrangler juntos. `npm run deploy` compila, despliega el Worker con Wrangler y hace push para activar el despliegue de Pages por GitHub Actions. Wrangler requiere una sesión local iniciada con `npx wrangler login`.
+
+- GitHub Actions Linux reveló bindings nativos opcionales que el lockfile creado en Windows no instalaba. Se fijaron explícitamente en `optionalDependencies` los paquetes Linux GNU para Rolldown, Satteri y el compilador Astro para que el lockfile incluya los artefactos requeridos en CI.
+
+## Fase 2 — Sistema de diseño
+
+- Se centralizaron los tonos negro, blanco y grises, espaciados y bordes en `web/src/styles/global.css`; las únicas fuentes autoalojadas son VT323 para interfaz y Special Elite para texto.
+- Se añadieron componentes estáticos de botón biselado, campo etiquetado, hoja de cuaderno, marquesina, odómetro y divisor. La página `/components/` enseña el conjunto y la portada enlaza a ella.
+- El cuaderno usa líneas, margen, perforaciones y pliegue de hoja con CSS. La marquesina se detiene bajo `prefers-reduced-motion`, los controles tienen foco visible y el layout se adapta con rejilla fluida.

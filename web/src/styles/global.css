@@ -1,0 +1,236 @@
+@import '@fontsource/vt323/400.css';
+@import '@fontsource/special-elite/400.css';
+
+:root {
+  color-scheme: dark;
+  --ink: #050505;
+  --paper: #111;
+  --raised: #252525;
+  --line: #383838;
+  --muted: #aaa;
+  --bright: #f4f4f4;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --space-5: 3rem;
+  --edge: 1px solid var(--line);
+  font-family: 'Special Elite', Georgia, serif;
+  background: var(--ink);
+  color: var(--bright);
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 31px, #ffffff08 32px),
+    var(--ink);
+  line-height: 1.6;
+}
+a {
+  color: inherit;
+}
+h1,
+h2,
+h3,
+.ui {
+  font-family: 'VT323', 'Courier New', monospace;
+}
+h1 {
+  font-size: clamp(2.4rem, 8vw, 4rem);
+  line-height: 1;
+  margin: 0;
+}
+h2 {
+  font-size: 2rem;
+  margin: 0 0 var(--space-2);
+}
+p {
+  max-width: 65ch;
+}
+.shell {
+  width: min(100% - 2rem, 72rem);
+  margin-inline: auto;
+  padding-block: var(--space-4);
+}
+.eyebrow {
+  color: var(--muted);
+  font:
+    1.2rem 'VT323',
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.bevel {
+  border: 1px solid #777;
+  border-top-color: #ddd;
+  border-left-color: #ddd;
+  background: linear-gradient(#333, #151515);
+  color: var(--bright);
+  box-shadow:
+    2px 2px 0 #000,
+    inset 1px 1px #ffffff20;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  font:
+    1.25rem 'VT323',
+    monospace;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:active {
+  transform: translate(1px, 1px);
+  box-shadow: inset 2px 2px #000;
+}
+.button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--bright);
+  outline-offset: 3px;
+}
+.field {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--bright);
+  font:
+    1.2rem 'VT323',
+    monospace;
+}
+.field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #777;
+  background: #050505;
+  color: var(--bright);
+  font:
+    1rem 'Special Elite',
+    serif;
+}
+.sheet {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-3) var(--space-3) var(--space-3)
+    calc(var(--space-3) + 1.25rem);
+  border: 1px solid #555;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0 2.7rem,
+      #555 2.7rem 2.75rem,
+      transparent 2.75rem
+    ),
+    repeating-linear-gradient(to bottom, #151515 0 31px, #333 32px);
+  box-shadow: 5px 5px 0 #000;
+}
+.sheet::before {
+  content: '';
+  position: absolute;
+  inset: 1rem auto 1rem 1rem;
+  width: 0.6rem;
+  background: radial-gradient(
+      circle,
+      var(--ink) 0 0.22rem,
+      #777 0.24rem 0.29rem,
+      transparent 0.31rem
+    )
+    center top / 0.6rem 2rem repeat-y;
+}
+.sheet::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 2.2rem;
+  height: 2.2rem;
+  background: linear-gradient(
+    135deg,
+    transparent 48%,
+    #555 49% 51%,
+    var(--ink) 52%
+  );
+}
+.marquee {
+  overflow: hidden;
+  border-block: var(--edge);
+  padding-block: 0.35rem;
+  color: var(--muted);
+  font:
+    1.25rem 'VT323',
+    monospace;
+  white-space: nowrap;
+}
+.marquee span {
+  display: inline-block;
+  min-width: 100%;
+  animation: drift 18s linear infinite;
+}
+.odometer {
+  display: inline-flex;
+  gap: 0.2rem;
+  font:
+    1.5rem 'VT323',
+    monospace;
+}
+.odometer span {
+  min-width: 1.2em;
+  padding: 0.15rem 0.3rem;
+  border: 1px solid #666;
+  background: #000;
+  text-align: center;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+  font:
+    1rem 'VT323',
+    monospace;
+}
+.divider::before,
+.divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: #555;
+}
+.showcase {
+  display: grid;
+  gap: var(--space-4);
+}
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+.stack {
+  display: grid;
+  gap: var(--space-2);
+}
+@keyframes drift {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

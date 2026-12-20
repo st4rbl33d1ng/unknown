@@ -9,5 +9,9 @@
   },
   "devDependencies": {
     "astro": "7.5.2"
+  },
+  "dependencies": {
+    "@fontsource/special-elite": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1"
   }
 }

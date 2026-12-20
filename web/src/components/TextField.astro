@@ -1,0 +1,14 @@
+---
+interface Props {
+  id: string;
+  label: string;
+  placeholder?: string;
+  type?: string;
+}
+const { id, label, placeholder, type = 'text' } = Astro.props;
+---
+
+<label class="field" for={id}>
+  {label}
+  <input id={id} name={id} type={type} placeholder={placeholder} />
+</label>

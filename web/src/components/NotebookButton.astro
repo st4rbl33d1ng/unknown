@@ -1,0 +1,17 @@
+---
+interface Props {
+  href?: string;
+  type?: 'button' | 'submit';
+}
+const { href, type = 'button' } = Astro.props;
+---
+
+{href ? (
+  <a class="button bevel" href={href}>
+    <slot />
+  </a>
+) : (
+  <button class="button bevel" type={type}>
+    <slot />
+  </button>
+)}

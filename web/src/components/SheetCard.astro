@@ -1,0 +1,13 @@
+---
+interface Props {
+  title: string;
+  eyebrow?: string;
+}
+const { title, eyebrow } = Astro.props;
+---
+
+<article class="sheet">
+  <p class="eyebrow">{eyebrow ?? 'hoja de cuaderno'}</p>
+  <h2>{title}</h2>
+  <slot />
+</article>
