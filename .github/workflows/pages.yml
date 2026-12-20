@@ -26,7 +26,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      # Resolve native optional packages for the runner platform; npm ci can omit
+      # Rolldown's Linux binding when the lockfile was generated on Windows.
+      - run: npm install --include=optional
       - run: npm run build:web
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
