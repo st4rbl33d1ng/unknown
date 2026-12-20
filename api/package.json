@@ -1,0 +1,17 @@
+{
+  "name": "@unknow/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --config wrangler.jsonc --ip 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy --config wrangler.jsonc"
+  },
+  "dependencies": {
+    "hono": "4.13.27"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "wrangler": "4.80.0"
+  }
+}

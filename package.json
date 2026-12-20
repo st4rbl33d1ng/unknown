@@ -1,0 +1,36 @@
+{
+  "name": "unknow",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.18.0",
+    "npm": ">=10"
+  },
+  "workspaces": [
+    "web",
+    "api"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others --names web,api --prefix-colors gray,white npm:dev:web npm:dev:api",
+    "dev:web": "npm run dev --workspace @unknow/web -- --host 127.0.0.1",
+    "dev:api": "npm run dev --workspace @unknow/api",
+    "check": "npm run check:web && npm run check:api && npm run lint && npm run format:check",
+    "check:web": "npm run build --workspace @unknow/web",
+    "check:api": "npm run typecheck --workspace @unknow/api",
+    "lint": "eslint \"api/src/**/*.ts\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "build": "npm run build:web && npm run check:api",
+    "build:web": "npm run build --workspace @unknow/web",
+    "deploy:api": "npm run deploy --workspace @unknow/api",
+    "deploy": "npm run build && npm run deploy:api && git push origin HEAD"
+  },
+  "devDependencies": {
+    "concurrently": "9.2.1",
+    "eslint": "9.39.5",
+    "prettier": "3.10.3",
+    "prettier-plugin-astro": "0.14.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0"
+  }
+}

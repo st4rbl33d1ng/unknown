@@ -1,0 +1,8 @@
+node_modules/
+web/dist/
+web/.astro/
+api/.wrangler/
+.env
+.env.*
+!.env.example
+.dev.vars
