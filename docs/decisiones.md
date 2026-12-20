@@ -49,7 +49,9 @@
 - El índice muestra cada pregunta al expandir su título. La respuesta correcta guarda un token combinado en `localStorage` para reabrir y desbloquear más llaves; `/post/?slug=...` pide el Markdown al Worker y solo lo pinta después de sanearlo con DOMPurify.
 - CORS se habilitó ahora, antes de la fase de endurecimiento, porque el frontend estático y el Worker viven en orígenes distintos. El origen de Pages está fijado y el desarrollo local usa su propio origen. GitHub Actions acepta la variable no secreta `PUBLIC_API_BASE_URL` para apuntar Pages al Worker cuando se despliegue.
 - Se verificó localmente índice → pregunta → respuesta → post, respuesta incorrecta, contenido protegido sin token, y recarga del post con sesión persistente. El build estático no contiene cuerpos de posts.
-- El Worker aún no se desplegó en `workers.dev`; hasta configurar el origen del Worker en la variable `PUBLIC_API_BASE_URL` de GitHub Actions, el Pages público mostrará el aviso de puerta desconectada. La prueba de aceptación del flujo fue local.
+- El Worker de producción se publicó en `https://unknow-api.aaronigruwu.workers.dev` después de registrar el subdominio de la cuenta. La variable no secreta `PUBLIC_API_BASE_URL` en GitHub Actions apunta a esa URL para construir Pages.
+- Los secretos de producción `TOKEN_SECRET`, `RATE_LIMIT_SECRET` y `VIEW_FINGERPRINT_SECRET` se generaron aleatoriamente y se guardaron como secretos del Worker en Cloudflare; nunca se guardaron en Git.
+- La verificación funcional detallada del flujo de lectura y visitas se hizo en local antes del despliegue. Falta confirmar el build de Pages con la variable de producción y hacer una verificación pública de extremo a extremo.
 
 ## Fase 6 — Contador de visitas
 
