@@ -50,7 +50,7 @@ const DUMMY_KEY: KeyRecord = {
   answer_hash:
     '0000000000000000000000000000000000000000000000000000000000000000',
   answer_salt: '00000000000000000000000000000000',
-  hash_iterations: 310_000,
+  hash_iterations: 100_000,
 };
 
 function isBasicBot(userAgent: string): boolean {

@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS keys (
   answer_hash TEXT NOT NULL,
   answer_salt TEXT NOT NULL,
   hash_algorithm TEXT NOT NULL DEFAULT 'pbkdf2-sha256',
-  hash_iterations INTEGER NOT NULL DEFAULT 310000 CHECK (hash_iterations > 0),
+  hash_iterations INTEGER NOT NULL DEFAULT 100000 CHECK (hash_iterations > 0),
   internal_note TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );

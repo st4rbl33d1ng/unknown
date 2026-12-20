@@ -37,7 +37,7 @@
 
 ## Fase 4 — API de acceso
 
-- `POST /api/unlock` recibe slug y respuesta, normaliza mayúsculas/minúsculas, acentos y espacios, y verifica PBKDF2-SHA-256 con sal de 16 bytes y 310 000 iteraciones. Slugs inexistentes ejecutan una verificación ficticia y responden igual que una respuesta incorrecta.
+- `POST /api/unlock` recibe slug y respuesta, normaliza mayúsculas/minúsculas, acentos y espacios, y verifica PBKDF2-SHA-256 con sal de 16 bytes y hasta 100 000 iteraciones, límite del runtime de Cloudflare Workers. Slugs inexistentes ejecutan una verificación ficticia y responden igual que una respuesta incorrecta.
 - El token contiene solo los IDs de llave, versión y caducidad; se firma con HMAC-SHA-256 y dura siete días. `GET /api/posts/:slug` valida el portador y la relación con la llave antes de leer y devolver contenido.
 - Se añadió una tabla de intentos con HMAC del IP efímero y la llave. No se escribe la IP en D1. Cinco fallos activan 15 minutos; el sexto intento recibe 429 y `Retry-After`.
 - Los secretos de desarrollo están en `api/.dev.vars`, ignorado por Git. Se añadió una plantilla sin valores secretos y documentación para configurar secretos reales en Cloudflare más adelante.
@@ -52,6 +52,7 @@
 - El Worker de producción se publicó en `https://unknow-api.aaronigruwu.workers.dev` después de registrar el subdominio de la cuenta. La variable no secreta `PUBLIC_API_BASE_URL` en GitHub Actions apunta a esa URL para construir Pages.
 - Los secretos de producción `TOKEN_SECRET`, `RATE_LIMIT_SECRET` y `VIEW_FINGERPRINT_SECRET` se generaron aleatoriamente y se guardaron como secretos del Worker en Cloudflare; nunca se guardaron en Git.
 - El flujo detallado y las visitas se validaron en local. En producción, `/api/health` respondió correctamente, la portada cargó tres títulos desde `/api/posts` y una petición directa a `/api/posts/primera-hoja` sin token recibió 401 sin contenido. La prueba pública de desbloqueo y conteo queda pendiente.
+- La prueba pública encontró que Cloudflare Workers rechaza PBKDF2-SHA-256 por encima de 100 000 iteraciones. Con autorización del dueño, se fijó el factor en 100 000, se regeneraron solo los hashes de las llaves ficticias de prueba y se añadió una migración para D1 remoto. Se mantiene el límite de intentos por llave e IP efímera; nunca se guardan las respuestas.
 
 ## Fase 6 — Contador de visitas
 

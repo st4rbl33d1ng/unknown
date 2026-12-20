@@ -70,7 +70,7 @@ export async function hashAnswer(
     salt.length < 16 ||
     !Number.isSafeInteger(iterations) ||
     iterations < 100_000 ||
-    iterations > 1_000_000
+    iterations > 100_000
   ) {
     throw new Error('Invalid password hash parameters');
   }
