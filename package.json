@@ -44,6 +44,7 @@
   "optionalDependencies": {
     "@astrojs/compiler-binding-linux-x64-gnu": "0.6.0",
     "@bruits/satteri-linux-x64-gnu": "0.11.7",
-    "@rolldown/binding-linux-x64-gnu": "^1.5.1"
+    "@rolldown/binding-linux-x64-gnu": "^1.5.1",
+    "lightningcss-linux-x64-gnu": "1.33.0"
   }
 }
