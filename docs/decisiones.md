@@ -51,7 +51,7 @@
 - Se verificó localmente índice → pregunta → respuesta → post, respuesta incorrecta, contenido protegido sin token, y recarga del post con sesión persistente. El build estático no contiene cuerpos de posts.
 - El Worker de producción se publicó en `https://unknow-api.aaronigruwu.workers.dev` después de registrar el subdominio de la cuenta. La variable no secreta `PUBLIC_API_BASE_URL` en GitHub Actions apunta a esa URL para construir Pages.
 - Los secretos de producción `TOKEN_SECRET`, `RATE_LIMIT_SECRET` y `VIEW_FINGERPRINT_SECRET` se generaron aleatoriamente y se guardaron como secretos del Worker en Cloudflare; nunca se guardaron en Git.
-- La verificación funcional detallada del flujo de lectura y visitas se hizo en local antes del despliegue. Falta confirmar el build de Pages con la variable de producción y hacer una verificación pública de extremo a extremo.
+- El flujo detallado y las visitas se validaron en local. En producción, `/api/health` respondió correctamente, la portada cargó tres títulos desde `/api/posts` y una petición directa a `/api/posts/primera-hoja` sin token recibió 401 sin contenido. La prueba pública de desbloqueo y conteo queda pendiente.
 
 ## Fase 6 — Contador de visitas
 
