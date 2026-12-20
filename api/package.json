@@ -5,7 +5,11 @@
   "scripts": {
     "dev": "wrangler dev --config wrangler.jsonc --ip 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "deploy": "wrangler deploy --config wrangler.jsonc"
+    "deploy": "wrangler deploy --config wrangler.jsonc",
+    "db:migrate:local": "wrangler d1 migrations apply unknow-db --local --config wrangler.jsonc",
+    "db:migrate:remote": "wrangler d1 migrations apply unknow-db --remote --config wrangler.jsonc",
+    "db:query:local": "wrangler d1 execute unknow-db --local --file ../db/checks/verify_seed.sql --config wrangler.jsonc",
+    "db:query:remote": "wrangler d1 execute unknow-db --remote --file ../db/checks/verify_seed.sql --config wrangler.jsonc"
   },
   "dependencies": {
     "hono": "5.0.3"

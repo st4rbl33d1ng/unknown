@@ -29,6 +29,10 @@
     "build": "npm run build:web && npm run check:api",
     "build:web": "npm run build --workspace @unknow/web",
     "deploy:api": "npm run deploy --workspace @unknow/api",
+    "db:migrate:local": "npm run db:migrate:local --workspace @unknow/api",
+    "db:migrate:remote": "npm run db:migrate:remote --workspace @unknow/api",
+    "db:query:local": "npm run db:query:local --workspace @unknow/api",
+    "db:query:remote": "npm run db:query:remote --workspace @unknow/api",
     "deploy": "npm run build && npm run deploy:api && git push origin HEAD"
   },
   "devDependencies": {

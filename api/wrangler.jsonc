@@ -7,4 +7,12 @@
   "observability": {
     "enabled": true,
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "unknow-db",
+      "database_id": "e9983013-0980-4377-ae9f-5dc644cc3202",
+      "migrations_dir": "../db/migrations",
+    },
+  ],
 }

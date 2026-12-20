@@ -1,6 +1,10 @@
 import { Hono } from 'hono';
 
-const app = new Hono();
+type Bindings = {
+  DB: D1Database;
+};
+
+const app = new Hono<{ Bindings: Bindings }>();
 
 app.get('/api/health', (context) =>
   context.json({ ok: true, service: 'unknow-api' }),

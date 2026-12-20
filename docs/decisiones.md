@@ -27,3 +27,10 @@
 - Se centralizaron los tonos negro, blanco y grises, espaciados y bordes en `web/src/styles/global.css`; las únicas fuentes autoalojadas son VT323 para interfaz y Special Elite para texto.
 - Se añadieron componentes estáticos de botón biselado, campo etiquetado, hoja de cuaderno, marquesina, odómetro y divisor. La página `/components/` enseña el conjunto y la portada enlaza a ella.
 - El cuaderno usa líneas, margen, perforaciones y pliegue de hoja con CSS. La marquesina se detiene bajo `prefers-reduced-motion`, los controles tienen foco visible y el layout se adapta con rejilla fluida.
+
+## Fase 3 — Base de datos
+
+- Se eligió una migración SQL versionada con tablas para posts, llaves, relaciones, visitas, huellas diarias anónimas, comentarios, etiquetas e imágenes. D1 registra migraciones aplicadas y cada semilla usa `INSERT OR IGNORE` para tolerar reejecución.
+- Las llaves de prueba guardan respuesta PBKDF2-SHA-256, sal aleatoria y número de iteraciones. Son hashes de prueba; no se guardan respuestas en texto plano ni se usan como secretos reales.
+- Se creó la base remota `unknow-db` en Cloudflare (región WNAM), se configuró el binding `DB` de Wrangler y se añadieron comandos separados para migrar y consultar D1 local/remota.
+- Las migraciones se aplicaron dos veces localmente (la segunda informó que no había pendientes). La consulta local y remota devolvió 2 llaves, 3 posts, 3 relaciones post-llave y 3 contadores. El ID de D1 queda en `api/wrangler.jsonc`; la sesión OAuth de Wrangler permanece fuera del repositorio.
