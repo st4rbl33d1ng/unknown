@@ -1,3 +1,5 @@
 # Copy to .dev.vars and replace both placeholders with independent random values of at least 32 characters.
 TOKEN_SECRET=replace-with-a-random-secret-of-at-least-32-characters
 RATE_LIMIT_SECRET=replace-with-a-different-random-secret-of-at-least-32-characters
+VIEW_FINGERPRINT_SECRET=replace-with-another-independent-random-secret-of-at-least-32-characters
+CORS_ORIGIN=http://127.0.0.1:4321

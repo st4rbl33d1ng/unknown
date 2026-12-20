@@ -1,8 +1,10 @@
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
+import { cors } from 'hono/cors';
 import {
   equalBytes,
   hashAnswer,
+  hashDailyVisit,
   hashVisitorKey,
   normalizeAnswer,
   signAccessToken,
@@ -13,6 +15,8 @@ type Bindings = {
   DB: D1Database;
   TOKEN_SECRET?: string;
   RATE_LIMIT_SECRET?: string;
+  CORS_ORIGIN?: string;
+  VIEW_FINGERPRINT_SECRET?: string;
 };
 
 type Variables = {
@@ -49,6 +53,56 @@ const DUMMY_KEY: KeyRecord = {
   hash_iterations: 310_000,
 };
 
+function isBasicBot(userAgent: string): boolean {
+  return (
+    !userAgent ||
+    userAgent.length > 512 ||
+    /bot|crawler|spider|slurp|headless|curl|wget|python-requests|go-http-client|node-fetch|axios|lighthouse|pingdom|uptime|monitor/i.test(
+      userAgent,
+    )
+  );
+}
+
+async function recordVisit(
+  database: D1Database,
+  secret: string,
+  postId: string,
+  ip: string,
+  userAgent: string,
+  now = new Date(),
+): Promise<void> {
+  const day = now.toISOString().slice(0, 10);
+  const fingerprint = await hashDailyVisit(secret, day, ip, userAgent);
+  await database.batch([
+    database
+      .prepare(
+        `INSERT OR IGNORE INTO daily_view_fingerprints (post_id, visit_day, fingerprint)
+         VALUES (?1, ?2, ?3)`,
+      )
+      .bind(postId, day, fingerprint),
+    database
+      .prepare(
+        `INSERT INTO views (post_id, total)
+         SELECT ?1, 1 WHERE changes() = 1
+         ON CONFLICT(post_id) DO UPDATE SET total = views.total + 1`,
+      )
+      .bind(postId),
+    database
+      .prepare('DELETE FROM daily_view_fingerprints WHERE visit_day < ?1')
+      .bind(day),
+  ]);
+}
+
+app.use('/api/*', async (context, next) => {
+  if (!context.env.CORS_ORIGIN) return next();
+  return cors({
+    origin: context.env.CORS_ORIGIN,
+    allowHeaders: ['Authorization', 'Content-Type'],
+    allowMethods: ['GET', 'POST', 'OPTIONS'],
+    maxAge: 600,
+  })(context, next);
+});
+
 function secretsAvailable(environment: Bindings): environment is Bindings & {
   TOKEN_SECRET: string;
   RATE_LIMIT_SECRET: string;
@@ -80,6 +134,31 @@ const requireAccess = createMiddleware<{
 app.get('/api/health', (context) =>
   context.json({ ok: true, service: 'unknow-api' }),
 );
+
+app.get('/api/posts', async (context) => {
+  const authorization = context.req.header('Authorization') ?? '';
+  const match = /^Bearer ([A-Za-z0-9._-]{20,4096})$/.exec(authorization);
+  const payload =
+    match && secretsAvailable(context.env)
+      ? await verifyAccessToken(match[1]!, context.env.TOKEN_SECRET)
+      : null;
+  const unlockedKeys = new Set(payload?.keys ?? []);
+  const results = await context.env.DB.prepare(
+    `SELECT p.slug, p.title, k.question, k.id AS key_id
+     FROM posts p JOIN post_keys pk ON pk.post_id = p.id JOIN keys k ON k.id = pk.key_id
+     WHERE p.status = 'published' AND p.hidden = 0
+     ORDER BY p.created_at DESC, p.id DESC`,
+  ).all<{ slug: string; title: string; question: string; key_id: string }>();
+  context.header('Cache-Control', 'no-store');
+  return context.json({
+    posts: (results.results ?? []).map(({ slug, title, question, key_id }) => ({
+      slug,
+      title,
+      question,
+      unlocked: unlockedKeys.has(key_id),
+    })),
+  });
+});
 
 app.post('/api/unlock', async (context) => {
   if (!secretsAvailable(context.env)) {
@@ -169,8 +248,15 @@ app.post('/api/unlock', async (context) => {
     )
       .bind(bucketHash)
       .run();
+    const authorization = context.req.header('Authorization') ?? '';
+    const previousToken = /^Bearer ([A-Za-z0-9._-]{20,4096})$/.exec(
+      authorization,
+    );
+    const previousPayload = previousToken
+      ? await verifyAccessToken(previousToken[1]!, context.env.TOKEN_SECRET)
+      : null;
     const token = await signAccessToken(
-      [candidate.key_id],
+      [...(previousPayload?.keys ?? []), candidate.key_id],
       context.env.TOKEN_SECRET,
     );
     context.header('Cache-Control', 'no-store');
@@ -220,11 +306,32 @@ app.get('/api/posts/:slug', requireAccess, async (context) => {
     .bind(slug)
     .first<PostRecord>();
   if (!post) return context.json({ error: 'La hoja no está disponible.' }, 404);
+  const userAgent = context.req.header('User-Agent') ?? '';
+  if (
+    context.env.VIEW_FINGERPRINT_SECRET &&
+    context.env.VIEW_FINGERPRINT_SECRET.length >= 32 &&
+    !isBasicBot(userAgent)
+  ) {
+    const ip = context.req.header('cf-connecting-ip') ?? 'local-development';
+    await recordVisit(
+      context.env.DB,
+      context.env.VIEW_FINGERPRINT_SECRET,
+      post.id,
+      ip,
+      userAgent,
+    );
+  }
+  const viewRow = await context.env.DB.prepare(
+    'SELECT total FROM views WHERE post_id = ?1',
+  )
+    .bind(post.id)
+    .first<{ total: number }>();
   context.header('Cache-Control', 'no-store');
   return context.json({
     slug: post.slug,
     title: post.title,
     content: post.content_markdown,
+    viewCount: viewRow?.total ?? 0,
   });
 });
 

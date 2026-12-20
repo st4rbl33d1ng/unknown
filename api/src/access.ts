@@ -111,6 +111,21 @@ export async function hashVisitorKey(
   return bytesToBase64Url(new Uint8Array(signature));
 }
 
+export async function hashDailyVisit(
+  secret: string,
+  visitDay: string,
+  ip: string,
+  userAgent: string,
+): Promise<string> {
+  const key = await getHmacKey(secret, ['sign']);
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    encoder.encode(`view:${visitDay}:${ip}:${userAgent}`),
+  );
+  return bytesToBase64Url(new Uint8Array(signature));
+}
+
 export async function signAccessToken(
   keyIds: string[],
   secret: string,

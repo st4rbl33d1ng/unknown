@@ -1,0 +1,167 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+---
+
+<SiteLayout title="Hoja protegida // unknow">
+  <main class="shell showcase">
+    <a class="ui back-link" href="/unknow/">
+      ← volver al índice
+    </a>
+    <p id="post-status" class="eyebrow" role="status" aria-live="polite">
+      Abriendo la hoja…
+    </p>
+    <article id="post-sheet" class="sheet" hidden>
+      <p class="eyebrow">archivo desbloqueado</p>
+      <h1 id="post-title"></h1>
+      <div id="post-content" class="post-body"></div>
+      <div class="post-visits">
+        <span>visitas</span>
+        <span
+          id="view-count"
+          class="odometer"
+          role="img"
+          aria-label="Visitas: 0"
+        >
+          <span aria-hidden="true">0</span>
+          <span aria-hidden="true">0</span>
+          <span aria-hidden="true">0</span>
+          <span aria-hidden="true">0</span>
+          <span aria-hidden="true">0</span>
+        </span>
+      </div>
+    </article>
+  </main>
+</SiteLayout>
+
+<script>
+  import DOMPurify from 'dompurify';
+  import { marked } from 'marked';
+
+  type ProtectedPost = {
+    slug: string;
+    title: string;
+    content: string;
+    viewCount: number;
+  };
+  const storageKey = 'unknow.access-token';
+  const status = document.querySelector<HTMLParagraphElement>('#post-status')!;
+  const sheet = document.querySelector<HTMLElement>('#post-sheet')!;
+  const configuredApi = import.meta.env.PUBLIC_API_BASE_URL?.replace(
+    /\/+$/,
+    '',
+  );
+  const localHost = ['localhost', '127.0.0.1'].includes(
+    window.location.hostname,
+  );
+  const apiBase = configuredApi || (localHost ? 'http://127.0.0.1:8787' : '');
+  const slug = new URL(window.location.href).searchParams.get('slug');
+
+  async function loadPost(): Promise<void> {
+    if (!apiBase) {
+      status.textContent =
+        'La puerta de lectura aún no está conectada a este sitio.';
+      return;
+    }
+    if (!slug || !/^[a-z\d]+(?:-[a-z\d]+)*$/i.test(slug)) {
+      status.textContent = 'Esta hoja no está en el índice.';
+      return;
+    }
+    let token: string | null;
+    try {
+      token = localStorage.getItem(storageKey);
+    } catch {
+      status.textContent =
+        'No se pudo leer la sesión guardada. Vuelve al índice y prueba la llave.';
+      return;
+    }
+    if (!token) {
+      status.textContent = 'Desbloquea esta hoja desde el índice.';
+      return;
+    }
+    try {
+      const response = await fetch(
+        `${apiBase}/api/posts/${encodeURIComponent(slug)}`,
+        { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' },
+      );
+      if (response.status === 401) {
+        try {
+          localStorage.removeItem(storageKey);
+        } catch {
+          // The API will continue rejecting the expired token.
+        }
+        status.textContent =
+          'La sesión caducó. Vuelve al índice y prueba la llave de nuevo.';
+        return;
+      }
+      if (response.status === 404) {
+        status.textContent = 'La llave guardada no abre esta hoja.';
+        return;
+      }
+      if (!response.ok) throw new Error('No se pudo abrir la hoja.');
+      const post = (await response.json()) as ProtectedPost;
+      document.querySelector('#post-title')!.textContent = post.title;
+      const html = await marked.parse(post.content, { async: true });
+      document.querySelector('#post-content')!.innerHTML = DOMPurify.sanitize(
+        html,
+        { USE_PROFILES: { html: true } },
+      );
+      const counter = document.querySelector<HTMLElement>('#view-count')!;
+      const viewCount = Number.isSafeInteger(post.viewCount)
+        ? Math.max(0, post.viewCount)
+        : 0;
+      const padded = String(viewCount).padStart(5, '0');
+      counter.replaceChildren(
+        ...padded.split('').map((digit) => {
+          const cell = document.createElement('span');
+          cell.setAttribute('aria-hidden', 'true');
+          cell.textContent = digit;
+          return cell;
+        }),
+      );
+      counter.setAttribute('aria-label', `Visitas: ${viewCount}`);
+      status.hidden = true;
+      sheet.hidden = false;
+    } catch {
+      status.textContent = 'No se pudo conectar con la puerta del cuaderno.';
+    }
+  }
+
+  void loadPost();
+</script>
+
+<style>
+  .back-link {
+    width: fit-content;
+  }
+  .post-body {
+    overflow-wrap: anywhere;
+  }
+  .post-body :global(img) {
+    max-width: 100%;
+    filter: grayscale(1);
+  }
+  .post-body :global(a) {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
+  }
+  .post-body :global(pre),
+  .post-body :global(blockquote) {
+    overflow-x: auto;
+    border-left: 2px solid #777;
+    padding-left: var(--space-2);
+  }
+  .post-visits {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-top: var(--space-4);
+    color: var(--muted);
+    font:
+      1.25rem 'VT323',
+      monospace;
+  }
+  .post-body :global(h2),
+  .post-body :global(h3) {
+    margin-top: var(--space-4);
+  }
+</style>

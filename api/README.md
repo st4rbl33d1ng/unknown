@@ -19,3 +19,8 @@ Cinco respuestas incorrectas activan una espera de 15 minutos; el siguiente
 intento recibe 429. La huella de limitación se calcula con HMAC del secreto de
 rate limit, la IP efímera recibida por Cloudflare y la llave. D1 guarda solo esa
 huella y tiempos, nunca la IP.
+
+La API permite CORS solo desde `https://st4rbl33d1ng.github.io`; el entorno
+local usa `http://127.0.0.1:4321`. Para conectar Pages a una API desplegada,
+configura la variable de GitHub Actions `PUBLIC_API_BASE_URL` con el origen del
+Worker, por ejemplo `https://unknow-api.<subdominio>.workers.dev`.

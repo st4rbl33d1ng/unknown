@@ -4,6 +4,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-01-01",
   "workers_dev": true,
+  "vars": {
+    "CORS_ORIGIN": "https://st4rbl33d1ng.github.io",
+  },
   "observability": {
     "enabled": true,
   },

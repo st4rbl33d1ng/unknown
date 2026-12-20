@@ -42,3 +42,18 @@
 - Se añadió una tabla de intentos con HMAC del IP efímero y la llave. No se escribe la IP en D1. Cinco fallos activan 15 minutos; el sexto intento recibe 429 y `Retry-After`.
 - Los secretos de desarrollo están en `api/.dev.vars`, ignorado por Git. Se añadió una plantilla sin valores secretos y documentación para configurar secretos reales en Cloudflare más adelante.
 - La migración de rate limit y llave única por post se aplicó en D1 local y remota. El flujo local comprobó: 401 sin token y sin contenido, mensaje idéntico para respuesta incorrecta y slug desconocido, bloqueo desde el sexto intento, normalización, token válido, lectura autorizada y rechazo de token alterado.
+
+## Fase 5 — Frontend de lectura
+
+- `GET /api/posts` devuelve solo título, pregunta y estado de desbloqueo. Excluye posts ocultos y no incluye Markdown.
+- El índice muestra cada pregunta al expandir su título. La respuesta correcta guarda un token combinado en `localStorage` para reabrir y desbloquear más llaves; `/post/?slug=...` pide el Markdown al Worker y solo lo pinta después de sanearlo con DOMPurify.
+- CORS se habilitó ahora, antes de la fase de endurecimiento, porque el frontend estático y el Worker viven en orígenes distintos. El origen de Pages está fijado y el desarrollo local usa su propio origen. GitHub Actions acepta la variable no secreta `PUBLIC_API_BASE_URL` para apuntar Pages al Worker cuando se despliegue.
+- Se verificó localmente índice → pregunta → respuesta → post, respuesta incorrecta, contenido protegido sin token, y recarga del post con sesión persistente. El build estático no contiene cuerpos de posts.
+- El Worker aún no se desplegó en `workers.dev`; hasta configurar el origen del Worker en la variable `PUBLIC_API_BASE_URL` de GitHub Actions, el Pages público mostrará el aviso de puerta desconectada. La prueba de aceptación del flujo fue local.
+
+## Fase 6 — Contador de visitas
+
+- Un post autenticado suma una visita por día UTC y huella HMAC de IP efímera + user-agent. El hash incluye el día y se guarda junto con el ID del post; no se conserva IP ni user-agent. D1 ejecuta la deduplicación y el incremento en una transacción por lote.
+- Se ignoran user-agents vacíos y señales comunes de bots o monitoreo. El post muestra el total en el odómetro. Los contadores ya están disponibles para el panel admin de la Fase 8.
+- La prueba local abrió el post diez veces con la misma huella y mantuvo el total en 1; otro user-agent y otra IP subieron el total a 3; un Googlebot no lo cambió; sin token no sumó.
+- El panel que liste los totales por post queda en Fase 8 junto con el admin; el contador individual ya se incluye en la respuesta protegida del post.
