@@ -167,10 +167,10 @@ if (!apiBase) {
     })
     .then(({ posts }) => {
       allPosts = posts;
-      renderFilteredPosts();
       status.textContent = posts.length
         ? `${posts.length} hojas en el índice.`
         : 'El cuaderno todavía está vacío.';
+      renderFilteredPosts();
     })
     .catch(() => {
       status.textContent = 'No se pudo conectar con la puerta del cuaderno.';

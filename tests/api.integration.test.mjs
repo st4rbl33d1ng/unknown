@@ -1,0 +1,242 @@
+import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes, pbkdf2Sync } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
+
+const apiOrigin = 'http://127.0.0.1:8789';
+const wranglerBin = fileURLToPath(
+  new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url),
+);
+const answer = randomBytes(24).toString('hex');
+const fixture = randomBytes(8).toString('hex');
+const keyId = `test-key-${fixture}`;
+const postId = `test-post-${fixture}`;
+const slug = `test-post-${fixture}`;
+const salt = randomBytes(16);
+const digest = pbkdf2Sync(answer, salt, 100_000, 32, 'sha256').toString('hex');
+let worker;
+const generatedDevVars = 'api/.dev.vars';
+let createdDevVars = false;
+
+function wrangler(args, options = {}) {
+  const result = spawnSync(process.execPath, [wranglerBin, ...args], {
+    cwd: '.',
+    encoding: 'utf8',
+    windowsHide: true,
+    ...options,
+  });
+  if (result.status !== 0) {
+    throw new Error(
+      `Wrangler failed: ${result.error?.message || result.stderr || result.stdout}`,
+    );
+  }
+  return result.stdout;
+}
+
+async function waitForApi() {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    try {
+      const response = await fetch(`${apiOrigin}/api/health`);
+      if (response.ok) return;
+    } catch {
+      await delay(250);
+    }
+  }
+  throw new Error('Local Worker did not start.');
+}
+
+before(async () => {
+  if (!existsSync(generatedDevVars)) {
+    writeFileSync(
+      generatedDevVars,
+      [
+        `TOKEN_SECRET=${randomBytes(48).toString('hex')}`,
+        `RATE_LIMIT_SECRET=${randomBytes(48).toString('hex')}`,
+        `VIEW_FINGERPRINT_SECRET=${randomBytes(48).toString('hex')}`,
+        'CORS_ORIGIN=http://127.0.0.1:4321',
+        'TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA',
+        'ADMIN_OWNER_EMAIL=owner@localhost.invalid',
+      ].join('\n'),
+      { flag: 'wx' },
+    );
+    createdDevVars = true;
+  }
+  wrangler([
+    'd1',
+    'migrations',
+    'apply',
+    'unknow-db',
+    '--local',
+    '--config',
+    'api/wrangler.jsonc',
+  ]);
+  const sql = `INSERT INTO keys (id, question, answer_hash, answer_salt, hash_algorithm, hash_iterations, internal_note) VALUES ('${keyId}', 'Pregunta de integración', '${digest}', '${salt.toString('hex')}', 'pbkdf2-sha256', 100000, ''); INSERT INTO posts (id, slug, title, content_markdown, status) VALUES ('${postId}', '${slug}', 'Hoja de integración', '# Contenido protegido\n\n<script>alert(1)</script>', 'published'); INSERT INTO post_keys (post_id, key_id) VALUES ('${postId}', '${keyId}'); INSERT INTO views (post_id, total) VALUES ('${postId}', 0);`;
+  wrangler([
+    'd1',
+    'execute',
+    'unknow-db',
+    '--local',
+    '--command',
+    sql,
+    '--config',
+    'api/wrangler.jsonc',
+  ]);
+  worker = spawn(
+    process.execPath,
+    [
+      wranglerBin,
+      'dev',
+      '--config',
+      'api/wrangler.jsonc',
+      '--port',
+      '8789',
+      '--ip',
+      '127.0.0.1',
+    ],
+    { cwd: '.', stdio: 'ignore', windowsHide: true },
+  );
+  await waitForApi();
+});
+
+after(() => {
+  worker?.kill();
+  const sql = `DELETE FROM posts WHERE id = '${postId}'; DELETE FROM keys WHERE id = '${keyId}';`;
+  wrangler([
+    'd1',
+    'execute',
+    'unknow-db',
+    '--local',
+    '--command',
+    sql,
+    '--config',
+    'api/wrangler.jsonc',
+  ]);
+  if (createdDevVars) unlinkSync(generatedDevVars);
+});
+
+test('public listing exposes only public metadata, never Markdown', async () => {
+  const response = await fetch(`${apiOrigin}/api/posts`);
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  const post = data.posts.find((item) => item.slug === slug);
+  assert.deepEqual(Object.keys(post).sort(), [
+    'question',
+    'slug',
+    'tags',
+    'title',
+    'unlocked',
+  ]);
+  assert.equal(JSON.stringify(data).includes('<script>'), false);
+});
+
+test('post and comments are unavailable without a token or with a forged token', async () => {
+  for (const path of [`/api/posts/${slug}`, `/api/posts/${slug}/comments`]) {
+    for (const authorization of [undefined, 'Bearer forged.token.value']) {
+      const response = await fetch(`${apiOrigin}${path}`, {
+        headers: authorization ? { Authorization: authorization } : {},
+      });
+      assert.equal(response.status, 401);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+    }
+  }
+});
+
+test('successful unlock returns a short-lived token and only that token reads content', async () => {
+  const response = await fetch(`${apiOrigin}/api/unlock`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slug, answer: `  ${answer.toUpperCase()}  ` }),
+  });
+  assert.equal(response.status, 200);
+  const { token } = await response.json();
+  assert.equal(typeof token, 'string');
+  const payload = JSON.parse(
+    Buffer.from(token.split('.')[0], 'base64url').toString(),
+  );
+  assert.equal(payload.expiresAt - payload.issuedAt, 24 * 60 * 60);
+  const post = await fetch(`${apiOrigin}/api/posts/${slug}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'User-Agent': 'unknow-integration-browser',
+    },
+  });
+  assert.equal(post.status, 200);
+  assert.match((await post.json()).content, /<script>alert\(1\)<\/script>/);
+});
+
+test('daily view fingerprints deduplicate repeated visits', async () => {
+  const tokenResponse = await fetch(`${apiOrigin}/api/unlock`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slug, answer }),
+  });
+  const { token } = await tokenResponse.json();
+  const visit = (userAgent) =>
+    fetch(`${apiOrigin}/api/posts/${slug}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'User-Agent': userAgent,
+      },
+    }).then((response) => response.json());
+  const first = await visit('unknow-integration-browser');
+  const repeat = await visit('unknow-integration-browser');
+  const otherBrowser = await visit('unknow-integration-browser-2');
+  assert.equal(first.viewCount, 1);
+  assert.equal(repeat.viewCount, 1);
+  assert.equal(otherBrowser.viewCount, 2);
+});
+
+test('comment route rejects empty Turnstile tokens and oversized writes', async () => {
+  const tokenResponse = await fetch(`${apiOrigin}/api/unlock`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slug, answer }),
+  });
+  const { token } = await tokenResponse.json();
+  const comments = await fetch(`${apiOrigin}/api/posts/${slug}/comments`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      alias: '',
+      body: '<script>alert(1)</script>',
+      turnstileToken: '',
+      website: '',
+    }),
+  });
+  assert.equal(comments.status, 400);
+  const tooLarge = await fetch(`${apiOrigin}/api/unlock`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slug, answer: 'x'.repeat(130_000) }),
+  });
+  assert.equal(tooLarge.status, 413);
+});
+
+test('wrong answer and nonexistent slug use the same denial response', async () => {
+  const failures = await Promise.all([
+    fetch(`${apiOrigin}/api/unlock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug, answer: 'incorrecta' }),
+    }),
+    fetch(`${apiOrigin}/api/unlock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        slug: `missing-${fixture}`,
+        answer: 'incorrecta',
+      }),
+    }),
+  ]);
+  const responses = await Promise.all(
+    failures.map(async (response) => [response.status, await response.text()]),
+  );
+  assert.deepEqual(responses[0], responses[1]);
+  assert.equal(responses[0][0], 401);
+});

@@ -27,6 +27,7 @@
     "lint": "eslint \"api/src/**/*.ts\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test:api": "node --test tests/api.integration.test.mjs",
     "build": "npm run build:web && npm run check:api",
     "build:web": "npm run build --workspace @unknow/web",
     "deploy:api": "npm run deploy --workspace @unknow/api",

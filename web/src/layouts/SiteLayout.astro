@@ -31,6 +31,10 @@ const csp = [
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Cuaderno privado: índice público de títulos y preguntas; cada hoja guarda su contenido tras una llave."
+    />
     <meta name="robots" content="noindex, nofollow" />
     <meta http-equiv="Content-Security-Policy" content={csp} />
     <meta name="api-base-url" content={configuredApi ?? ''} />
@@ -39,6 +43,7 @@ const csp = [
       content={import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? ''}
     />
     <meta name="theme-color" content="#050505" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
   </head>
   <body>
