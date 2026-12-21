@@ -1,0 +1,80 @@
+name: Weekly private backup
+
+on:
+  schedule:
+    - cron: '0 9 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unknow-private-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check backup configuration
+        env:
+          BACKUP_REPOSITORY: ${{ vars.BACKUP_REPOSITORY }}
+          BACKUP_REPOSITORY_TOKEN: ${{ secrets.BACKUP_REPOSITORY_TOKEN }}
+          CLOUDFLARE_BACKUP_API_TOKEN: ${{ secrets.CLOUDFLARE_BACKUP_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$BACKUP_REPOSITORY" || { echo "Set the BACKUP_REPOSITORY variable."; exit 1; }
+          test -n "$BACKUP_REPOSITORY_TOKEN" || { echo "Set the BACKUP_REPOSITORY_TOKEN secret."; exit 1; }
+          test -n "$CLOUDFLARE_BACKUP_API_TOKEN" || { echo "Set the CLOUDFLARE_BACKUP_API_TOKEN secret."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Set the CLOUDFLARE_ACCOUNT_ID variable."; exit 1; }
+
+      - name: Check out project
+        uses: actions/checkout@v4
+        with:
+          path: source
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: source/.nvmrc
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+
+      - name: Install backup dependencies
+        working-directory: source
+        run: npm ci
+
+      - name: Check out private backup repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.BACKUP_REPOSITORY }}
+          ref: main
+          token: ${{ secrets.BACKUP_REPOSITORY_TOKEN }}
+          path: backup
+
+      - name: Export and restore D1 in an isolated test database
+        working-directory: source
+        env:
+          BACKUP_OUTPUT_DIR: ${{ runner.temp }}/unknow-backup-${{ github.run_id }}
+          RESTORE_STATE_DIR: ${{ runner.temp }}/unknow-restore-${{ github.run_id }}
+          RUNNER_TEMP: ${{ runner.temp }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_BACKUP_API_TOKEN }}
+        run: node scripts/backup-d1.mjs
+
+      - name: Store snapshot in the private repository
+        env:
+          BACKUP_OUTPUT_DIR: ${{ runner.temp }}/unknow-backup-${{ github.run_id }}
+          BACKUP_REPOSITORY: ${{ vars.BACKUP_REPOSITORY }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          snapshot="backups/$(date -u +%F)-${GITHUB_RUN_ID}"
+          mkdir -p "backup/${snapshot}"
+          cp -a "${BACKUP_OUTPUT_DIR}/." "backup/${snapshot}/"
+          cd backup
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${snapshot}"
+          git commit -m "backup: ${snapshot#backups/}"
+          git push origin HEAD:main

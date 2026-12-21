@@ -20,6 +20,7 @@ const digest = pbkdf2Sync(answer, salt, 100_000, 32, 'sha256').toString('hex');
 let worker;
 const generatedDevVars = 'api/.dev.vars';
 let createdDevVars = false;
+let integrationToken = '';
 
 function wrangler(args, options = {}) {
   const result = spawnSync(process.execPath, [wranglerBin, ...args], {
@@ -152,6 +153,7 @@ test('successful unlock returns a short-lived token and only that token reads co
   });
   assert.equal(response.status, 200);
   const { token } = await response.json();
+  integrationToken = token;
   assert.equal(typeof token, 'string');
   const payload = JSON.parse(
     Buffer.from(token.split('.')[0], 'base64url').toString(),
@@ -165,6 +167,44 @@ test('successful unlock returns a short-lived token and only that token reads co
   });
   assert.equal(post.status, 200);
   assert.match((await post.json()).content, /<script>alert\(1\)<\/script>/);
+});
+
+test('R2 images upload through admin and stay behind the post token', async () => {
+  const unavailable = await fetch(
+    `${apiOrigin}/api/images/${randomBytes(16).toString('hex')}`,
+  );
+  assert.equal(unavailable.status, 401);
+
+  const bytes = Buffer.from(
+    'UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==',
+    'base64',
+  );
+  const form = new FormData();
+  form.set('postId', postId);
+  form.set('altText', 'Imagen de prueba');
+  form.set('file', new Blob([bytes], { type: 'image/webp' }), 'image.webp');
+  const uploaded = await fetch(`${apiOrigin}/api/admin/images/upload`, {
+    method: 'POST',
+    headers: { Origin: apiOrigin, 'X-Admin-Request': '1' },
+    body: form,
+  });
+  assert.equal(uploaded.status, 201);
+  const { image } = await uploaded.json();
+
+  const locked = await fetch(`${apiOrigin}/api/images/${image.id}`);
+  assert.equal(locked.status, 401);
+  const unlocked = await fetch(`${apiOrigin}/api/images/${image.id}`, {
+    headers: { Authorization: `Bearer ${integrationToken}` },
+  });
+  assert.equal(unlocked.status, 200);
+  assert.equal(unlocked.headers.get('content-type'), 'image/webp');
+  assert.deepEqual(Buffer.from(await unlocked.arrayBuffer()), bytes);
+
+  const removed = await fetch(`${apiOrigin}/api/admin/images/${image.id}`, {
+    method: 'DELETE',
+    headers: { Origin: apiOrigin, 'X-Admin-Request': '1' },
+  });
+  assert.equal(removed.status, 200);
 });
 
 test('daily view fingerprints deduplicate repeated visits', async () => {

@@ -3,6 +3,7 @@ import { createAdminRouter } from './admin.js';
 
 type Bindings = {
   DB: D1Database;
+  IMAGES: R2Bucket;
   ADMIN_OWNER_EMAIL?: string;
 };
 

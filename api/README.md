@@ -48,6 +48,8 @@ forma cerrada mientras Access o el correo no estén configurados.
 En desarrollo, `.dev.vars` puede usar el correo ficticio
 `owner@localhost.invalid`; `wrangler.jsonc` simula esa identidad únicamente en
 `wrangler dev`. Las respuestas de las llaves se normalizan y se guardan como
-PBKDF2-SHA-256 con sal aleatoria, nunca en texto plano. La carga de archivos a
-R2 no está implementada aquí y corresponde a la Fase 10.1; el panel de esta
-fase administra sus metadatos.
+PBKDF2-SHA-256 con sal aleatoria, nunca en texto plano. La carga administrativa
+comprime imágenes permitidas a WebP y las guarda en el bucket privado `IMAGES`;
+la API pública solo entrega un archivo después de verificar el token del post.
+El respaldo semanal a un repositorio privado se configura en
+`.github/workflows/backup-weekly.yml`.

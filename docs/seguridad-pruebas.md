@@ -23,10 +23,10 @@ Comprobaciones locales y de producción realizadas el 2026-12-21. Esta lista doc
 - Cloudflare Pages está publicado en `https://unknow-9ns.pages.dev`. El workflow `Deploy to Cloudflare Pages` terminó correctamente y publica en cada push a `main`.
 - El widget Turnstile permite ahora los hosts `st4rbl33d1ng.github.io` y `unknow-9ns.pages.dev`.
 - Access protege el Worker independiente `unknow-admin` con una regla de permitir solo la identidad del propietario. Sin sesión, `/admin` y `/api/admin/posts` redirigen al inicio de sesión de Access (302); con la sesión del dueño se verificó el panel, las publicaciones, comentarios y estadísticas. `GET /api/posts` del Worker público sigue respondiendo 200.
-- La comprobación de producción del 2026-12-21 devolvió 200 para `/api/health` y `/api/posts`, y 401 sin contenido protegido para un post y sus comentarios sin token. `/api/images/test` devuelve 404; la entrega de imágenes de la Fase 10.1 aún no está implementada.
+- La comprobación de producción devolvió 200 para `/api/health` y `/api/posts`, y 401 sin contenido protegido para un post, comentarios e imágenes sin token.
 - `npm audit --omit=dev` informó cero vulnerabilidades en dependencias de producción. `npm run check` pasó (compilación, tipos, lint y formato).
 - La Fase 10 también requiere pruebas automáticas específicas de API, Lighthouse y revisión manual en móvil; `npm run check` valida compilación, tipos, lint y formato, pero no sustituye esas pruebas de aceptación.
-- La Fase 10.1 sigue pendiente: no existe aún el binding/endpoint de carga privada de R2 ni el flujo de respaldo semanal a un repositorio privado.
+- La Fase 10.1 está parcialmente implementada: las imágenes privadas están desplegadas y probadas localmente; falta añadir los dos secretos de GitHub Actions y ejecutar el primer respaldo en el repositorio privado.
 
 ## Actualización de verificación — 2026-12-21
 
@@ -65,3 +65,12 @@ En esta comprobación histórica el índice devolvió `posts: []`; en Fase 10 se
 - `npm run check` pasó (build, tipos, ESLint, Prettier); `npm audit --omit=dev` registró cero vulnerabilidades.
 - Lighthouse volvió a ejecutarse contra producción con emulación móvil (412 × 823) y escritorio (1350 × 940): rendimiento, accesibilidad y buenas prácticas 1.00 en ambos; CLS 0; TBT 0 ms; LCP/FCP ~1.0 s móvil y ~0.27 s escritorio; sin errores de consola. SEO 0.63 se debe al bloqueo de rastreo `noindex`, que es intencional por privacidad.
 - La vista pública se revisó en navegador de escritorio y emulación móvil de 375 px, sin desbordamiento horizontal; la API respondió tres títulos y preguntas, y una petición directa del contenido sin token respondió 401 sin contenido. El recorrido visual en teléfono físico y el envío manual con Turnstile no se ejecutaron; siguen pendientes para confirmar toda la aceptación móvil.
+
+## Fase 10.1 — Imágenes y respaldo (en curso)
+
+- Se habilitó R2 y se creó el bucket Standard `unknow-images`. Ambos Workers tienen un binding privado al bucket; no se configuró un dominio público para servir objetos.
+- El panel administrativo ahora acepta JPG, PNG y WebP de hasta 8 MB, los reduce en el navegador a WebP de hasta 2400 px y 4 MB, y los sube a R2 con metadatos de alt en D1. La ruta de lectura comprueba el token y la relación post-llave antes de leer R2. El lector descarga el objeto con `Authorization` como un `blob:` local; CSP permite `blob:` solo para imágenes. Al borrar el post o la imagen se intenta eliminar también el objeto.
+- Pruebas locales: carga y borrado de un WebP, 401 antes de autorizar y entrega idéntica del objeto con token. La API de producción ya tiene la ruta; una petición de imagen sin token devolvió 401 con `no-store`. No se agregó un archivo de prueba a datos reales.
+- Se creó el repositorio privado `st4rbl33d1ng/unknow-backup` y la variable `BACKUP_REPOSITORY` del proyecto. `.github/workflows/backup-weekly.yml` respalda D1 cada domingo a las 09:00 UTC y permite ejecución manual. `scripts/backup-d1.mjs` exporta SQL e inventario de imágenes, restaura en D1 local aislada, compara conteos de todas las tablas, compara la lista completa de imágenes y ejecuta `PRAGMA foreign_key_check`. La exportación captura y descarta la salida de Wrangler para no escribir en los logs el URL temporal firmado del dump.
+- La prueba local de exportación/restauración pasó: conteos iguales en las 11 tablas y sin referencias rotas. En el D1 actual la tabla de imágenes está vacía; la carga con archivo se validó usando R2 local.
+- Pendiente: crear en GitHub el secreto `CLOUDFLARE_BACKUP_API_TOKEN` (D1 Edit limitado a `unknow-db`) y `BACKUP_REPOSITORY_TOKEN` (Contents read/write solo en `unknow-backup`), ejecutarlo en Actions y comprobar el snapshot privado. Los valores no están en el repositorio. Hasta ese primer respaldo verificado, Fase 10.1 y el requisito previo al lanzamiento siguen abiertos.

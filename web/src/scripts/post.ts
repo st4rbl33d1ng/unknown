@@ -47,6 +47,41 @@ const slug = new URL(window.location.href).searchParams.get('slug');
 let turnstileToken = '';
 let turnstileWidgetId: string | undefined;
 
+async function loadPrivateImages(
+  container: HTMLElement,
+  token: string,
+): Promise<void> {
+  const images = [...container.querySelectorAll<HTMLImageElement>('img')];
+  await Promise.all(
+    images.map(async (image) => {
+      const source = image.getAttribute('src') ?? '';
+      if (!/^\/api\/images\/[\da-f-]{36}$/i.test(source)) {
+        image.remove();
+        return;
+      }
+      try {
+        const response = await fetch(`${apiBase}${source}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        if (!response.ok) {
+          image.remove();
+          return;
+        }
+        const blob = await response.blob();
+        if (!['image/webp', 'image/jpeg', 'image/png'].includes(blob.type)) {
+          image.remove();
+          return;
+        }
+        image.src = URL.createObjectURL(blob);
+        image.referrerPolicy = 'no-referrer';
+      } catch {
+        image.remove();
+      }
+    }),
+  );
+}
+
 async function loadPost(): Promise<void> {
   if (!apiBase) {
     status.textContent =
@@ -92,10 +127,11 @@ async function loadPost(): Promise<void> {
     const post = (await response.json()) as ProtectedPost;
     document.querySelector('#post-title')!.textContent = post.title;
     const html = await marked.parse(post.content, { async: true });
-    document.querySelector('#post-content')!.innerHTML = DOMPurify.sanitize(
-      html,
-      { USE_PROFILES: { html: true } },
-    );
+    const postContent = document.querySelector<HTMLElement>('#post-content')!;
+    postContent.innerHTML = DOMPurify.sanitize(html, {
+      USE_PROFILES: { html: true },
+    });
+    await loadPrivateImages(postContent, token);
     const counter = document.querySelector<HTMLElement>('#view-count')!;
     const viewCount = Number.isSafeInteger(post.viewCount)
       ? Math.max(0, post.viewCount)

@@ -15,6 +15,7 @@ import {
 
 type Bindings = {
   DB: D1Database;
+  IMAGES: R2Bucket;
   TOKEN_SECRET?: string;
   RATE_LIMIT_SECRET?: string;
   TURNSTILE_SECRET_KEY?: string;
@@ -54,6 +55,7 @@ const WINDOW_MS = LOCK_MS;
 const COMMENT_RATE_WINDOW_MS = 10 * 60 * 1000;
 const COMMENT_RATE_LIMIT = 3;
 const MAX_API_BODY_BYTES = 128_000;
+const MAX_IMAGE_REQUEST_BYTES = 4_100_000;
 const DUMMY_KEY: KeyRecord = {
   key_id: 'missing-key',
   answer_hash:
@@ -124,10 +126,18 @@ app.use('/api/*', async (context, next) => {
     if (!/^\d+$/.test(contentLength)) {
       return context.json({ error: 'Content-Length inválido.' }, 400);
     }
-    if (Number(contentLength) > MAX_API_BODY_BYTES) {
+    const maxBytes =
+      new URL(context.req.url).pathname === '/api/admin/images/upload'
+        ? MAX_IMAGE_REQUEST_BYTES
+        : MAX_API_BODY_BYTES;
+    if (Number(contentLength) > maxBytes) {
       return context.json({ error: 'Solicitud demasiado grande.' }, 413);
     }
   }
+  const maxBytes =
+    new URL(context.req.url).pathname === '/api/admin/images/upload'
+      ? MAX_IMAGE_REQUEST_BYTES
+      : MAX_API_BODY_BYTES;
   const body = context.req.raw.clone().body;
   if (body) {
     const reader = body.getReader();
@@ -136,7 +146,7 @@ app.use('/api/*', async (context, next) => {
       const chunk = await reader.read();
       if (chunk.done) break;
       totalBytes += chunk.value.byteLength;
-      if (totalBytes > MAX_API_BODY_BYTES) {
+      if (totalBytes > maxBytes) {
         await reader.cancel();
         return context.json({ error: 'Solicitud demasiado grande.' }, 413);
       }
@@ -438,6 +448,39 @@ app.get('/api/posts/:slug', requireAccess, async (context) => {
     content: post.content_markdown,
     viewCount: viewRow?.total ?? 0,
   });
+});
+
+app.get('/api/images/:id', requireAccess, async (context) => {
+  const images = await context.env.DB.prepare(
+    `SELECT i.object_key AS objectKey, i.alt_text AS altText, pk.key_id AS keyId
+     FROM images i
+     JOIN posts p ON p.id = i.post_id
+     JOIN post_keys pk ON pk.post_id = p.id
+     WHERE i.id = ?1 AND p.status = 'published' LIMIT 1`,
+  )
+    .bind(context.req.param('id'))
+    .all<{ objectKey: string; altText: string; keyId: string }>();
+  const image = (images.results ?? []).find(({ keyId }) =>
+    context.get('activeKeys').has(keyId),
+  );
+  if (!image) {
+    return context.json({ error: 'La imagen no está disponible.' }, 404);
+  }
+
+  const object = await context.env.IMAGES.get(image.objectKey);
+  if (!object)
+    return context.json({ error: 'La imagen no está disponible.' }, 404);
+  const contentType = object.httpMetadata?.contentType;
+  if (!['image/webp', 'image/jpeg', 'image/png'].includes(contentType ?? '')) {
+    return context.json({ error: 'La imagen no está disponible.' }, 404);
+  }
+  const headers = new Headers({
+    'Content-Type': contentType!,
+    'Content-Disposition': 'inline; filename="post-image"',
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  return new Response(object.body, { headers });
 });
 
 type CommentInput = {

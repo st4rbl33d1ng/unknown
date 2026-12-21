@@ -15,6 +15,7 @@ const bundlePath = join(
 );
 const hostileComment = '<img src=x onerror="window.xssExecuted=true">';
 let dom;
+let imageRequestAuthorization = '';
 
 before(async () => {
   await build({
@@ -32,8 +33,16 @@ before(async () => {
   globalThis.document = dom.window.document;
   globalThis.localStorage = dom.window.localStorage;
   globalThis.location = dom.window.location;
-  globalThis.fetch = async (input) => {
+  globalThis.fetch = async (input, options) => {
     const url = String(input);
+    if (url.includes('/api/images/')) {
+      imageRequestAuthorization = new Headers(options?.headers).get(
+        'Authorization',
+      );
+      return new Response(Uint8Array.of(82, 73, 70, 70), {
+        headers: { 'Content-Type': 'image/webp' },
+      });
+    }
     if (url.endsWith('/comments')) {
       return Response.json({
         comments: [
@@ -49,7 +58,7 @@ before(async () => {
       slug: 'fixture',
       title: 'Hoja de prueba',
       content:
-        '# Contenido protegido\n\n<script>window.xssExecuted=true</script>\n\n<img src=x onerror="window.xssExecuted=true">\n\n[enlace](javascript:window.xssExecuted=true)',
+        '# Contenido protegido\n\n<script>window.xssExecuted=true</script>\n\n<img src=x onerror="window.xssExecuted=true">\n\n![Imagen protegida](/api/images/00000000-0000-4000-8000-000000000000)\n\n[enlace](javascript:window.xssExecuted=true)',
       viewCount: 0,
     });
   };
@@ -77,6 +86,9 @@ test('hostile Markdown is sanitized before insertion into the post', () => {
   assert.ok(content.querySelector('h1'));
   assert.equal(content.querySelector('script'), null);
   assert.equal(content.querySelector('[onerror]'), null);
+  assert.equal(content.querySelectorAll('img').length, 1);
+  assert.match(content.querySelector('img').src, /^blob:/);
+  assert.equal(imageRequestAuthorization, 'Bearer test-token');
   assert.equal(content.querySelector('a[href^="javascript:"]'), null);
   assert.equal(window.xssExecuted, undefined);
 });

@@ -4,6 +4,7 @@ import { hashAnswer, normalizeAnswer } from './access.js';
 
 type AdminBindings = {
   DB: D1Database;
+  IMAGES: R2Bucket;
   ADMIN_OWNER_EMAIL?: string;
 };
 
@@ -79,11 +80,11 @@ function pageHtml(email: string, nonce: string): string {
 <section id="page-tags" class="panel"><h2>Etiquetas</h2><form id="tag-form" class="row"><label class="field grow">Nombre<input name="name" maxlength="50" required></label><button type="submit">Crear etiqueta</button></form><div id="tag-list" class="list"></div></section>
 <section id="page-comments" class="panel"><h2>Moderación de comentarios</h2><div id="comment-table" class="tablewrap"></div></section>
 <section id="page-stats" class="panel"><h2>Visitas por hoja</h2><div id="stats-table" class="tablewrap"></div></section>
-<section id="page-images" class="panel"><h2>Metadatos de imágenes</h2><p class="muted">La subida y el almacenamiento privado en R2 pertenecen a la Fase 10.1. Aquí puedes preparar o corregir metadatos.</p><form id="image-form" class="stack"><label class="field">Hoja<select name="postId" required></select></label><label class="field">Clave del archivo en R2<input name="objectKey" maxlength="512" pattern="[A-Za-z0-9_./-]+\\.(jpg|png|webp)" required></label><label class="field">Texto alternativo<input name="altText" maxlength="300" required></label><button type="submit">Añadir metadatos</button></form><div id="image-list" class="list"></div></section>
+<section id="page-images" class="panel"><h2>Imágenes privadas</h2><p class="muted">JPG, PNG o WebP; máximo 8 MB antes de comprimir. El archivo se reduce a WebP en este dispositivo y se guarda privado en R2.</p><form id="image-form" class="stack"><label class="field">Hoja<select name="postId" required></select></label><label class="field">Archivo<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></label><label class="field">Texto alternativo<input name="altText" maxlength="300" required></label><button type="submit">Comprimir y subir</button></form><div id="image-list" class="list"></div></section>
 </main><script nonce="${nonce}">
 const api='/api/admin';const note=document.querySelector('#notice');let posts=[],keys=[],tags=[],images=[];let selectedPost=null,saveTimer=0,isSaving=false;
 const formData=f=>Object.fromEntries(new FormData(f).entries());const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function request(path,options={}){const response=await fetch(api+path,{...options,headers:{'Content-Type':'application/json','X-Admin-Request':'1',...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'No se pudo completar la acción.');return data}
+async function request(path,options={}){const headers=new Headers({'X-Admin-Request':'1',...(options.headers||{})});if(!(options.body instanceof FormData))headers.set('Content-Type','application/json');const response=await fetch(api+path,{...options,headers});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'No se pudo completar la acción.');return data}
 function message(text){note.textContent=text;clearTimeout(message.timer);message.timer=setTimeout(()=>note.textContent='',5000)}
 function safePreview(markdown){return escapeHtml(markdown).replace(/^### (.*)$/gm,'<h3>$1</h3>').replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/^# (.*)$/gm,'<h1>$1</h1>').replace(/\\*\\*(.+?)\\*\\*/g,'<strong>$1</strong>').replace(/\\*(.+?)\\*/g,'<em>$1</em>').replace(/\\n/g,'<br>')}
 function blankPost(){selectedPost=null;const f=document.querySelector('#post-form');f.reset();f.elements.id.value='';document.querySelector('#preview').innerHTML='';document.querySelector('#delete-post').disabled=true}
@@ -96,12 +97,13 @@ function renderKeys(){const root=document.querySelector('#key-list');root.replac
 function renderTags(){const root=document.querySelector('#tag-list');root.replaceChildren(...tags.map(t=>{const row=document.createElement('div');row.className='row item';const name=document.createElement('span');name.className='grow';name.textContent=t.name;const rename=document.createElement('button');rename.textContent='Renombrar';rename.onclick=()=>{row.replaceChildren();const field=document.createElement('label');field.className='field grow';field.textContent='Nuevo nombre de etiqueta';const input=document.createElement('input');input.value=t.name;input.maxLength=50;input.required=true;field.append(input);const save=document.createElement('button');save.textContent='Guardar';save.onclick=async()=>{try{await request('/tags/'+encodeURIComponent(t.id),{method:'PUT',body:JSON.stringify({name:input.value})});await refresh();message('Etiqueta actualizada.')}catch(e){message(e.message)}};const cancel=document.createElement('button');cancel.textContent='Cancelar';cancel.onclick=renderTags;row.append(field,save,cancel);input.focus()};const del=document.createElement('button');del.textContent='Borrar';del.onclick=async()=>{if(confirm('¿Borrar esta etiqueta?'))try{await request('/tags/'+encodeURIComponent(t.id),{method:'DELETE'});await refresh()}catch(e){message(e.message)}};row.append(name,rename,del);return row}))}
 function renderComments(rows){const root=document.querySelector('#comment-table');root.innerHTML='<table><thead><tr><th>Hoja / fecha</th><th>Alias</th><th>Comentario</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+rows.map(c=>'<tr><td>'+escapeHtml(c.postTitle)+'<br><span class="muted small">'+escapeHtml(c.createdAt)+'</span></td><td>'+escapeHtml(c.alias||'anónimo')+'</td><td class="comment-cell">'+escapeHtml(c.body)+'</td><td>'+escapeHtml(c.status)+'</td><td><button data-comment="'+escapeHtml(c.id)+'" data-action="'+(c.status==='visible'?'hide':'show')+'">'+(c.status==='visible'?'Ocultar':'Mostrar')+'</button> <button data-comment="'+escapeHtml(c.id)+'" data-action="delete">Borrar</button></td></tr>').join('')+'</tbody></table>';root.querySelectorAll('button').forEach(b=>b.onclick=async()=>{try{await request('/comments/'+b.dataset.comment,{method:b.dataset.action==='delete'?'DELETE':'PATCH',body:b.dataset.action==='delete'?undefined:JSON.stringify({status:b.dataset.action==='hide'?'hidden':'visible'})});await refresh();message('Moderación actualizada.')}catch(e){message(e.message)}})}
 function renderStats(rows){document.querySelector('#stats-table').innerHTML='<table><thead><tr><th>Hoja</th><th>Estado</th><th>Visitas</th><th>Comentarios</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+escapeHtml(p.title)+'</td><td>'+escapeHtml(p.status)+'</td><td>'+p.views+'</td><td>'+p.comments+'</td></tr>').join('')+'</tbody></table>'}
-function renderImages(){const root=document.querySelector('#image-list');root.replaceChildren(...images.map(i=>{const row=document.createElement('div');row.className='row item';const label=document.createElement('span');label.className='grow';label.textContent=i.postTitle+' · '+i.altText+' · '+i.objectKey;const edit=document.createElement('button');edit.textContent='Editar metadatos';edit.onclick=()=>{row.replaceChildren();const objectKey=document.createElement('input');objectKey.className='grow';objectKey.value=i.objectKey;objectKey.maxLength=512;objectKey.setAttribute('aria-label','Clave del archivo en R2');const altText=document.createElement('input');altText.className='grow';altText.value=i.altText;altText.maxLength=300;altText.setAttribute('aria-label','Texto alternativo');const save=document.createElement('button');save.textContent='Guardar';save.onclick=async()=>{try{await request('/images/'+i.id,{method:'PUT',body:JSON.stringify({postId:i.postId,objectKey:objectKey.value,altText:altText.value})});await refresh();message('Metadatos actualizados.')}catch(e){message(e.message)}};const cancel=document.createElement('button');cancel.textContent='Cancelar';cancel.onclick=renderImages;row.append(objectKey,altText,save,cancel)};const del=document.createElement('button');del.textContent='Quitar metadatos';del.onclick=async()=>{try{await request('/images/'+i.id,{method:'DELETE'});await refresh()}catch(e){message(e.message)}};row.append(label,edit,del);return row}))}
+function renderImages(){const root=document.querySelector('#image-list');root.replaceChildren(...images.map(i=>{const row=document.createElement('div');row.className='row item';const label=document.createElement('span');label.className='grow';label.textContent=i.postTitle+' · '+i.altText;const copy=document.createElement('button');copy.textContent='Copiar Markdown';copy.onclick=async()=>{try{const alt=i.altText.replace(/[\\\]]/g,'\\$&');await navigator.clipboard.writeText('!['+alt+'](/api/images/'+i.id+')');message('Enlace Markdown privado copiado.')}catch{message('No se pudo copiar el enlace.')}};const del=document.createElement('button');del.textContent='Borrar imagen';del.onclick=async()=>{try{await request('/images/'+i.id,{method:'DELETE'});await refresh();message('Imagen borrada.')}catch(e){message(e.message)}};row.append(label,copy,del);return row}))}
+async function compressImage(file){if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>8_000_000)throw new Error('Elige un JPG, PNG o WebP de hasta 8 MB.');const bitmap=await createImageBitmap(file);try{if(bitmap.width<1||bitmap.height<1||bitmap.width>12000||bitmap.height>12000)throw new Error('Las dimensiones de la imagen no son válidas.');const scale=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const context=canvas.getContext('2d');if(!context)throw new Error('Este navegador no puede comprimir la imagen.');context.drawImage(bitmap,0,0,canvas.width,canvas.height);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.82));if(!blob||blob.size>4_000_000)throw new Error('La imagen comprimida supera 4 MB.');return new File([blob],'image.webp',{type:'image/webp'})}finally{bitmap.close()}}
 document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.navbtn').forEach(x=>x.setAttribute('aria-current',String(x===b)));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='page-'+b.dataset.page))});
 document.querySelector('#new-post').onclick=blankPost;document.querySelector('#refresh-posts').onclick=()=>void refresh();document.querySelector('#post-form').addEventListener('input',scheduleSave);document.querySelector('#save-draft').onclick=()=>void savePost('draft');document.querySelector('#publish-post').onclick=()=>void savePost('published');document.querySelector('#delete-post').onclick=async()=>{const id=document.querySelector('#post-form').elements.id.value;if(id&&confirm('¿Borrar esta hoja y sus comentarios?'))try{await request('/posts/'+id,{method:'DELETE'});blankPost();await refresh();message('Hoja borrada.')}catch(e){message(e.message)} };document.querySelector('#delete-key').disabled=true;document.querySelector('#delete-key').onclick=async()=>{const id=document.querySelector('#key-form').elements.id.value;if(id&&confirm('¿Borrar esta llave y sus asignaciones?'))try{await request('/keys/'+id,{method:'DELETE'});document.querySelector('#key-form').reset();await refresh()}catch(e){message(e.message)}};
 document.querySelector('#key-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,d=formData(f);try{if(d.id)await request('/keys/'+d.id,{method:'PUT',body:JSON.stringify({question:d.question,answer:d.answer,internalNote:d.internalNote})});else await request('/keys',{method:'POST',body:JSON.stringify(d)});f.reset();f.elements.id.value='';document.querySelector('#delete-key').disabled=true;await refresh();message('Llave guardada.')}catch(err){message(err.message)}};
 document.querySelector('#tag-form').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget;const name=new FormData(form).get('name');try{await request('/tags',{method:'POST',body:JSON.stringify({name})});form.reset();await refresh()}catch(err){message(err.message)}};
-document.querySelector('#image-form').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget;try{await request('/images',{method:'POST',body:JSON.stringify(formData(form))});form.reset();await refresh();message('Metadatos guardados.')}catch(err){message(err.message)}};
+document.querySelector('#image-form').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type=submit]');button.disabled=true;try{const file=form.elements.file.files?.[0];if(!file)throw new Error('Elige una imagen.');const compressed=await compressImage(file);const data=new FormData();data.set('postId',form.elements.postId.value);data.set('altText',form.elements.altText.value);data.set('file',compressed,'image.webp');await request('/images/upload',{method:'POST',body:data});form.reset();await refresh();message('Imagen comprimida y guardada en R2. Copia su Markdown para insertarla en la hoja.')}catch(err){message(err.message)}finally{button.disabled=false}};
 blankPost();void refresh().catch(e=>message(e.message));
 </script></body></html>`;
 }
@@ -331,9 +333,21 @@ export function createAdminRouter(identityFor: AdminIdentity) {
   });
 
   admin.delete('/api/admin/posts/:id', async (context) => {
+    const images = await context.env.DB.prepare(
+      'SELECT object_key FROM images WHERE post_id=?1',
+    )
+      .bind(context.req.param('id'))
+      .all<{ object_key: string }>();
     const result = await context.env.DB.prepare('DELETE FROM posts WHERE id=?1')
       .bind(context.req.param('id'))
       .run();
+    if (result.meta.changes) {
+      await Promise.all(
+        (images.results ?? []).map(({ object_key }) =>
+          context.env.IMAGES.delete(object_key).catch(() => undefined),
+        ),
+      );
+    }
     return result.meta.changes
       ? context.json({ ok: true })
       : jsonError('Publicación no encontrada.', 404);
@@ -600,6 +614,60 @@ export function createAdminRouter(identityFor: AdminIdentity) {
     ).all();
     return context.json({ images: result.results ?? [] });
   });
+  admin.post('/api/admin/images/upload', async (context) => {
+    let form: FormData;
+    try {
+      form = await context.req.formData();
+    } catch {
+      return jsonError('Formulario de imagen inválido.');
+    }
+    const postId = form.get('postId');
+    const altText = form.get('altText');
+    const file = form.get('file');
+    if (
+      typeof postId !== 'string' ||
+      typeof altText !== 'string' ||
+      !altText.trim() ||
+      altText.trim().length > 300 ||
+      !(file instanceof File) ||
+      file.size < 16 ||
+      file.size > 4_000_000 ||
+      file.type !== 'image/webp'
+    ) {
+      return jsonError('Revisa la imagen WebP y el texto alternativo.');
+    }
+    const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    if (
+      String.fromCharCode(...signature.slice(0, 4)) !== 'RIFF' ||
+      String.fromCharCode(...signature.slice(8, 12)) !== 'WEBP'
+    ) {
+      return jsonError('El archivo no contiene una imagen WebP válida.');
+    }
+    const exists = await context.env.DB.prepare(
+      'SELECT id FROM posts WHERE id=?1',
+    )
+      .bind(postId)
+      .first();
+    if (!exists) return jsonError('Hoja no encontrada.', 404);
+
+    const id = crypto.randomUUID();
+    const objectKey = `images/${id}.webp`;
+    try {
+      await context.env.IMAGES.put(objectKey, file.stream(), {
+        httpMetadata: { contentType: 'image/webp' },
+        customMetadata: { imageId: id, postId },
+      });
+      await context.env.DB.prepare(
+        'INSERT INTO images(id,post_id,object_key,alt_text) VALUES(?1,?2,?3,?4)',
+      )
+        .bind(id, postId, objectKey, altText.trim())
+        .run();
+      return context.json({ image: { id, objectKey } }, 201);
+    } catch {
+      await context.env.IMAGES.delete(objectKey).catch(() => undefined);
+      return jsonError('No se pudo guardar la imagen.', 503);
+    }
+  });
   admin.post('/api/admin/images', async (context) => {
     let input: { postId?: unknown; objectKey?: unknown; altText?: unknown };
     try {
@@ -621,6 +689,12 @@ export function createAdminRouter(identityFor: AdminIdentity) {
       input.altText.length > 300
     )
       return jsonError('Revisa la hoja, el nombre y el texto alternativo.');
+    if (!(await context.env.IMAGES.head(input.objectKey))) {
+      return jsonError(
+        'El archivo no existe en el almacenamiento privado.',
+        404,
+      );
+    }
     const exists = await context.env.DB.prepare(
       'SELECT id FROM posts WHERE id=?1',
     )
@@ -663,6 +737,12 @@ export function createAdminRouter(identityFor: AdminIdentity) {
       input.altText.length > 300
     )
       return jsonError('Revisa la hoja, el nombre y el texto alternativo.');
+    if (!(await context.env.IMAGES.head(input.objectKey))) {
+      return jsonError(
+        'El archivo no existe en el almacenamiento privado.',
+        404,
+      );
+    }
     const result = await context.env.DB.prepare(
       `UPDATE images SET post_id=?1,object_key=?2,alt_text=?3 WHERE id=?4
        AND EXISTS(SELECT 1 FROM posts WHERE id=?1)`,
@@ -679,14 +759,20 @@ export function createAdminRouter(identityFor: AdminIdentity) {
       : jsonError('Imagen u hoja no encontrada.', 404);
   });
   admin.delete('/api/admin/images/:id', async (context) => {
+    const image = await context.env.DB.prepare(
+      'SELECT object_key FROM images WHERE id=?1',
+    )
+      .bind(context.req.param('id'))
+      .first<{ object_key: string }>();
+    if (!image) return jsonError('Imagen no encontrada.', 404);
     const result = await context.env.DB.prepare(
       'DELETE FROM images WHERE id=?1',
     )
       .bind(context.req.param('id'))
       .run();
-    return result.meta.changes
-      ? context.json({ ok: true })
-      : jsonError('Imagen no encontrada.', 404);
+    if (!result.meta.changes) return jsonError('Imagen no encontrada.', 404);
+    await context.env.IMAGES.delete(image.object_key).catch(() => undefined);
+    return context.json({ ok: true });
   });
 
   return admin;
