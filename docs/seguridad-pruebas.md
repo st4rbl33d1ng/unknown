@@ -1,23 +1,27 @@
 # Revisión de seguridad — Fase 9
 
-Revisión local realizada sobre el Worker de desarrollo y el build estático. No incluye una prueba ofensiva externa ni sustituye una auditoría independiente.
+Comprobaciones locales y de producción realizadas el 2026-12-20. Aún falta una revisión ofensiva completa y una comprobación en móvil; esta lista no sustituye una auditoría independiente.
 
 ## Pruebas ejecutadas
 
-| Prueba                                                  | Resultado                                                                                                                      |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Pedir un post directamente sin token                    | 401; cuerpo no entregado y respuesta `no-store`.                                                                               |
-| Consultar el índice público                             | 200; solo contiene slug, título, pregunta y estado de desbloqueo; no incluye Markdown.                                         |
-| Enviar una respuesta incorrecta y un slug inexistente   | Ambos responden 401 con el mismo cuerpo.                                                                                       |
-| Enviar un cuerpo API de más de 128 KB                   | 413.                                                                                                                           |
-| Revisar encabezados del Worker                          | Incluye `nosniff`, `DENY`, HSTS, `no-referrer`, `Permissions-Policy` y `no-store` para API.                                    |
-| Revisar CSP y caché del panel                           | CSP con nonce aleatorio, `default-src 'none'`, `frame-ancestors 'none'` y `no-store`.                                          |
-| Verificar acceso administrativo sin identidad de Access | En producción responde 403 en `/admin` y `/api/admin/posts`; la prueba se hizo antes de los últimos encabezados.               |
-| Revisar controles de entrada del admin                  | Nombres de etiquetas sin slug alfanumérico se rechazan; clave de imagen se limita a 512 caracteres y extensiones jpg/png/webp. |
+| Prueba | Resultado |
+| --- | --- |
+| Pedir un post directamente sin token | 401; el contenido no se devuelve y la respuesta incluye `no-store`. |
+| Consultar el índice público | 200; devuelve títulos y preguntas, sin Markdown. La página estática tampoco incorpora cuerpos de posts. |
+| Enviar una respuesta incorrecta y un slug inexistente | Ambos responden 401 con el mismo cuerpo. |
+| Enviar un cuerpo de escritura superior a 128 KB, incluso sin `Content-Length` | 413. |
+| CORS de la API | El preflight permite `https://unknow-9ns.pages.dev`; otros orígenes quedan fuera de la lista. |
+| Cabeceras del Worker | Incluye `nosniff`, `DENY`, HSTS, `no-referrer`, `Permissions-Policy` y `no-store` para la API. |
+| CSP y caché del panel | CSP estricta con nonce aleatorio, `default-src 'none'`, `frame-ancestors 'none'` y `no-store`. |
+| Rutas de administración sin identidad de Access | `/admin` y `/api/admin/posts` responden 403. |
+| Controles de entrada del admin | Slugs de etiqueta inválidos se rechazan; claves de imagen limitadas a 512 caracteres y extensiones jpg/png/webp. |
+| CSP del sitio público | Los módulos de lectura se sirven como archivos JS del mismo origen; la página no necesita `unsafe-inline` para scripts. |
+| Flujo público en navegador | El índice carga los tres títulos y al pulsar uno aparece su pregunta. No se abrió un post sin llave. |
 
-## Límites y pendientes
+## Estado y pendientes
 
-- El build incluye `web/dist/_headers` con CSP, HSTS y demás cabeceras. Aún no se pudo crear/desplegar Pages ni verificar esas cabeceras en HTTP. La creación de un token Pages Edit está pendiente de completar su rotación segura; la aprobación del dueño ya fue solicitada.
-- La activación de Cloudflare Access y la prueba con la identidad real del dueño siguen pendientes por la activación de Zero Trust que el dueño dejó en pausa. Los endpoints administrativos permanecen cerrados mientras tanto.
-- El Worker actualizado se desplegó y la verificación de producción confirmó `/api/health` 200 con HSTS, `/api/posts` 200 con `no-store` y sin Markdown, lectura directa sin token 401, y `/admin` sin identidad de Access 403. La web estática con CSP meta y `robots.txt` está construida localmente; aún no se publicó un nuevo build de Pages.
-- La revisión manual cubrió la barrera sin token y respuesta idéntica para slug inexistente/incorrecto; las fases 4 y 7 documentan el bloqueo por intentos y la representación literal de etiquetas en comentarios. Falta una revisión XSS completa en navegador y pruebas móviles de Fase 10.
+- Cloudflare Pages está publicado en `https://unknow-9ns.pages.dev`. El workflow `Deploy to Cloudflare Pages` terminó correctamente y publica en cada push a `main`.
+- El widget Turnstile permite ahora los hosts `st4rbl33d1ng.github.io` y `unknow-9ns.pages.dev`.
+- Cloudflare Access sigue sin activarse. La pantalla de Zero Trust pide aceptar términos y autorizar cargos si se supera el límite gratuito; las rutas administrativas permanecen cerradas con 403 hasta que se active una política de Access para el correo del dueño.
+- Falta ejecutar la revisión ofensiva completa (bypass de llave, XSS en el navegador y navegación directa por ID) y revisar la experiencia en móvil. La Fase 9 no se marca como aceptada hasta completar esos puntos.
+- La Fase 10 también requiere pruebas automáticas específicas de API, Lighthouse y revisión manual en móvil; `npm run check` valida compilación, tipos, lint y formato, pero no sustituye esas pruebas de aceptación.
