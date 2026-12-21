@@ -21,6 +21,7 @@ type Bindings = {
   CORS_ORIGIN?: string;
   VIEW_FINGERPRINT_SECRET?: string;
   ADMIN_OWNER_EMAIL?: string;
+  PUBLIC_SITE_URL?: string;
 };
 
 type Variables = {
@@ -200,20 +201,68 @@ app.get('/api/posts', async (context) => {
       : null;
   const unlockedKeys = new Set(payload?.keys ?? []);
   const results = await context.env.DB.prepare(
-    `SELECT p.slug, p.title, k.question, k.id AS key_id
+    `SELECT p.slug, p.title, k.question, k.id AS key_id,
+            COALESCE(GROUP_CONCAT(t.name, char(31)), '') AS tags
      FROM posts p JOIN post_keys pk ON pk.post_id = p.id JOIN keys k ON k.id = pk.key_id
+     LEFT JOIN post_tags pt ON pt.post_id = p.id LEFT JOIN tags t ON t.id = pt.tag_id
      WHERE p.status = 'published' AND p.hidden = 0
+     GROUP BY p.id, p.slug, p.title, k.question, k.id
      ORDER BY p.created_at DESC, p.id DESC`,
-  ).all<{ slug: string; title: string; question: string; key_id: string }>();
+  ).all<{
+    slug: string;
+    title: string;
+    question: string;
+    key_id: string;
+    tags: string;
+  }>();
   context.header('Cache-Control', 'no-store');
   return context.json({
-    posts: (results.results ?? []).map(({ slug, title, question, key_id }) => ({
-      slug,
-      title,
-      question,
-      unlocked: unlockedKeys.has(key_id),
-    })),
+    posts: (results.results ?? []).map(
+      ({ slug, title, question, key_id, tags }) => ({
+        slug,
+        title,
+        question,
+        tags: tags ? tags.split(String.fromCharCode(31)) : [],
+        unlocked: unlockedKeys.has(key_id),
+      }),
+    ),
   });
+});
+
+app.get('/api/rss', async (context) => {
+  const results = await context.env.DB.prepare(
+    `SELECT slug, title, created_at FROM posts
+     WHERE status = 'published' AND hidden = 0
+     ORDER BY created_at DESC, id DESC LIMIT 50`,
+  ).all<{ slug: string; title: string; created_at: string }>();
+  const escapeXml = (value: string) =>
+    value.replace(
+      /[&<>"']/g,
+      (character) =>
+        ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&apos;',
+        })[character]!,
+    );
+  const origin = context.env.PUBLIC_SITE_URL || 'https://unknow-9ns.pages.dev';
+  const items = (results.results ?? [])
+    .map(
+      (post) =>
+        `<item><title>${escapeXml(post.title)}</title><link>${origin}/post/?slug=${encodeURIComponent(post.slug)}</link><guid isPermaLink="false">${escapeXml(post.slug)}</guid><pubDate>${new Date(post.created_at).toUTCString()}</pubDate></item>`,
+    )
+    .join('');
+  return new Response(
+    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>unknow</title><link>${origin}</link><description>Títulos de hojas nuevas; contenido protegido.</description>${items}</channel></rss>`,
+    {
+      headers: {
+        'Content-Type': 'application/rss+xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=300',
+      },
+    },
+  );
 });
 
 app.post('/api/unlock', async (context) => {

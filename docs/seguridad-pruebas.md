@@ -28,3 +28,12 @@ Comprobaciones locales y de producción realizadas el 2026-12-20. Aún falta una
 - Falta ejecutar la revisión ofensiva completa (bypass de llave, XSS en el navegador y navegación directa por ID) y revisar la experiencia en móvil. La Fase 9 no se marca como aceptada hasta completar esos puntos.
 - La Fase 10 también requiere pruebas automáticas específicas de API, Lighthouse y revisión manual en móvil; `npm run check` valida compilación, tipos, lint y formato, pero no sustituye esas pruebas de aceptación.
 - La Fase 10.1 sigue pendiente: no existe aún el binding/endpoint de carga privada de R2 ni el flujo de respaldo semanal a un repositorio privado.
+
+## Actualización de verificación — 2026-12-21
+
+- `npm run check`: pasó (build estático, TypeScript, ESLint y Prettier).
+- `npm audit --omit=dev`: cero vulnerabilidades de producción.
+- Worker local: `/api/posts` devolvió únicamente slug, título, pregunta, etiquetas y estado de desbloqueo; `/api/rss` devolvió 200 y `application/rss+xml`, sin Markdown.
+- El RSS y la búsqueda de títulos/etiquetas están implementados localmente, pero todavía no se han desplegado.
+- Intento de configuración de Access detenido antes de guardar: no hay evidencia de que Cloudflare acepte la forma de los destinos con rutas; no se aplicó una regla que pueda abarcar el Worker completo.
+- R2 y respaldo semanal siguen bloqueados por permisos. No se probaron flujos inexistentes.

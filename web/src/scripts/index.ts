@@ -2,17 +2,32 @@ type PublicPost = {
   slug: string;
   title: string;
   question: string;
+  tags: string[];
   unlocked: boolean;
 };
 const storageKey = 'unknow.access-token';
 const status = document.querySelector<HTMLParagraphElement>('#list-status')!;
 const list = document.querySelector<HTMLElement>('#post-list')!;
+const search = document.querySelector<HTMLInputElement>('#post-search')!;
+const searchStatus = document.querySelector<HTMLElement>('#search-status')!;
 const configuredApi = document
   .querySelector<HTMLMetaElement>('meta[name="api-base-url"]')
   ?.content.replace(/\/+$/, '');
 const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 const apiBase = configuredApi || (localHost ? 'http://127.0.0.1:8787' : '');
 const basePath = '';
+let allPosts: PublicPost[] = [];
+
+function renderFilteredPosts(): void {
+  const query = search.value.trim().toLocaleLowerCase();
+  const filtered = allPosts.filter((post) =>
+    `${post.title} ${post.tags.join(' ')}`.toLocaleLowerCase().includes(query),
+  );
+  list.replaceChildren(...filtered.map(renderPost));
+  searchStatus.textContent = query
+    ? `${filtered.length} resultados en títulos y etiquetas.`
+    : '';
+}
 
 function savedToken(): string | null {
   try {
@@ -139,6 +154,9 @@ if (!apiBase) {
   status.textContent =
     'La puerta de lectura aún no está conectada a este sitio.';
 } else {
+  const rssLink = document.querySelector<HTMLAnchorElement>('#rss-link');
+  if (rssLink) rssLink.href = `${apiBase}/api/rss`;
+  search.addEventListener('input', renderFilteredPosts);
   const headers = new Headers();
   const token = savedToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
@@ -148,7 +166,8 @@ if (!apiBase) {
       return response.json() as Promise<{ posts: PublicPost[] }>;
     })
     .then(({ posts }) => {
-      list.replaceChildren(...posts.map(renderPost));
+      allPosts = posts;
+      renderFilteredPosts();
       status.textContent = posts.length
         ? `${posts.length} hojas en el índice.`
         : 'El cuaderno todavía está vacío.';

@@ -206,6 +206,9 @@ export function createAdminRouter(identityFor: AdminIdentity) {
     if (input.status === 'published' && !input.keyId) {
       return 'Asigna una llave antes de publicar.';
     }
+    if (input.hidden === true && input.slug.length < 32) {
+      return 'Las hojas ocultas necesitan un slug aleatorio de al menos 32 caracteres.';
+    }
     const duplicate = await database
       .prepare('SELECT id FROM posts WHERE slug=?1 AND id<>?2 LIMIT 1')
       .bind(input.slug, existingId ?? '')

@@ -21,6 +21,17 @@ import SiteLayout from '../layouts/SiteLayout.astro';
     <p id="list-status" class="eyebrow" role="status" aria-live="polite">
       Abriendo el índice…
     </p>
+    <label class="field index-search">
+      Buscar en títulos y etiquetas
+      <input
+        id="post-search"
+        type="search"
+        maxlength="100"
+        autocomplete="off"
+        placeholder="Buscar…"
+      />
+    </label>
+    <p id="search-status" class="eyebrow" aria-live="polite"></p>
     <section
       id="post-list"
       class="post-list"
@@ -28,6 +39,9 @@ import SiteLayout from '../layouts/SiteLayout.astro';
     ></section>
     <footer class="site-footer">
       <span>Las visitas se cuentan sin guardar tu IP.</span>
+      <a id="rss-link" href="#">
+        RSS · solo títulos
+      </a>
       <a href="/components/">Sistema visual</a>
     </footer>
   </main>
@@ -39,6 +53,10 @@ import SiteLayout from '../layouts/SiteLayout.astro';
   .post-list {
     display: grid;
     gap: var(--space-3);
+  }
+  .index-search {
+    max-width: 36rem;
+    margin-bottom: var(--space-2);
   }
   .post-title {
     padding: 0;

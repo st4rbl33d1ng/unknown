@@ -90,3 +90,18 @@
 - Por autorización del dueño, el frontend migró de GitHub Pages a Cloudflare Pages en el nivel gratuito. El proyecto `unknow` quedó publicado en `https://unknow-9ns.pages.dev` (subdominio asignado por Cloudflare), en la raíz, con CSP, HSTS, X-Frame-Options y demás encabezados desde `_headers`. El token expuesto durante su alta fue revocado; se creó otro con alcance Pages: Edit y expiración anual, guardado como secreto `CLOUDFLARE_API_TOKEN` en GitHub Actions. La variable `CLOUDFLARE_ACCOUNT_ID` también está configurada. El workflow publica automáticamente cada push a `main`; el run finalizó correctamente. Turnstile ahora permite el dominio anterior y el de Pages. La API permite ambos orígenes durante la migración.
 - La primera comprobación del sitio reveló que CSP bloqueaba scripts inline. Astro seguía insertándolos inline al importar módulos; se decidió compilar los dos scripts a archivos estáticos con esbuild y referenciarlos con `src` explícito. La configuración del API y la sitekey se inyectan en metadatos HTML. El navegador confirmó la carga de los tres títulos y la presentación de la pregunta al seleccionar una hoja. Esta decisión mantiene `script-src 'self'` sin habilitar `unsafe-inline` para scripts.
 - La tarifa Free de Pages documenta 500 builds al mes y máximo de 20 000 archivos por sitio; no requiere cambiar el Worker ni D1 de plan. Referencias: https://developers.cloudflare.com/pages/platform/limits/ y https://developers.cloudflare.com/pages/configuration/headers/.
+
+## Fase 13 — Extras de experiencia (parcial)
+
+- El índice permite buscar exclusivamente títulos y etiquetas. `GET /api/posts` añade etiquetas públicas, nunca Markdown.
+- Se añadió `GET /api/rss`, que publica títulos, enlaces y fechas, sin contenido; los posts ocultos y borradores se excluyen. Para ocultar una hoja, el API exige un slug de al menos 32 caracteres.
+- Se añadió una página 404 temática del cuaderno.
+- Verificado localmente: índice 200 con títulos/preguntas/etiquetas; RSS 200 con tipo `application/rss+xml` y solo títulos/enlaces/fechas. El build, tipos, lint y formato pasan.
+- La Fase 13 sigue parcial: falta probar ocultos con una fila dedicada en D1 y desplegar/verificar RSS y búsqueda en producción.
+
+## Pendientes registrados el 2026-12-21
+
+- Access sigue sin aplicación creada: el formulario del panel admite destinos `workers.dev` y rutas, pero no se guardó una política todavía. Se requiere una regla de permitir solo el correo del propietario, limitada a `/admin*` y `/api/admin*`, y prueba de que las rutas públicas siguen abiertas.
+- El token disponible en GitHub Actions tiene alcance Pages: Edit, y el OAuth de Wrangler no permite administrar R2. No se creó bucket ni se desplegó carga de imágenes o copia de seguridad para evitar ampliar permisos o activar recursos sin capacidad de verificar el costo.
+- No hay aún suite automatizada de API, prueba ofensiva completa, medición Lighthouse ni revisión manual móvil. La comprobación ejecutada en esta sesión fue build/tipos/lint/formato, auditoría de dependencias de producción y smoke tests locales de `/api/posts` y `/api/rss`.
+- Fases 8, 9, 10, 10.1 y 11 no alcanzan todavía todos sus criterios de aceptación. Fase 12 requiere seguimiento continuo.
