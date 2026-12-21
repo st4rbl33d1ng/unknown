@@ -55,7 +55,7 @@ h2 {
   margin: 0 0 var(--space-2);
 }
 p {
-  max-width: 65ch;
+  max-width: 42rem;
 }
 .shell {
   width: min(100% - 2rem, 72rem);

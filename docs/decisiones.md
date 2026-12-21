@@ -106,7 +106,7 @@
 - El panel incluye editor, vista previa, borradores y publicación; el flujo completo de crear/publicar desde un teléfono todavía requiere revisión manual en móvil antes de dar por aceptado ese criterio.
 - Fase 10.1: la carga de imágenes privadas a R2 y el respaldo semanal requieren configurar R2 y un destino privado de GitHub. Siguen pendientes; no se almacenaron imágenes mediante enlaces públicos.
 - Fase 9: endurecimiento de errores, token de 24 horas, cabeceras, CORS y controles de entrada completados; los resultados y límites de las pruebas ofensivas están en `docs/seguridad-pruebas.md`.
-- Fase 10: pruebas automáticas de API añadidas al workflow de Pages; Lighthouse y revisión del sitio publicados en escritorio y emulación móvil de 375 px se registran en `docs/seguridad-pruebas.md`. Pendiente un recorrido completo desde un teléfono físico, incluido el flujo de comentario Turnstile.
+- Fase 10: pruebas de API y renderizado seguro añadidas al workflow de Pages; Lighthouse y revisión del sitio publicado en escritorio y emulación móvil de 375 px se registran en `docs/seguridad-pruebas.md`. Pendiente un recorrido completo desde un teléfono físico, incluido el flujo de comentario Turnstile.
 - Fase 11: falta crear llaves y publicar el primer post real, además de comprobar la configuración de producción final.
 - Fase 12 es mantenimiento continuo.
 
