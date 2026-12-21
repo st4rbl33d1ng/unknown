@@ -99,9 +99,19 @@
 - Verificado localmente: índice 200 con títulos/preguntas/etiquetas; RSS 200 con tipo `application/rss+xml` y solo títulos/enlaces/fechas. El build, tipos, lint y formato pasan.
 - La búsqueda y el RSS se desplegaron en producción con el commit c97bf81. El Worker respondió 200 para el índice y RSS, con RSS solo de títulos, y 401 al solicitar un post sin token. Falta probar posts ocultos con una fila dedicada en D1.
 
-## Pendientes registrados el 2026-12-21
+## Estado y pendientes actualizados — 2026-12-21
 
-- Access sigue sin aplicación creada: el formulario del panel admite destinos `workers.dev` y rutas, pero no se guardó una política todavía. Se requiere una regla de permitir solo el correo del propietario, limitada a `/admin*` y `/api/admin*`, y prueba de que las rutas públicas siguen abiertas.
-- El token disponible en GitHub Actions tiene alcance Pages: Edit, y el OAuth de Wrangler no permite administrar R2. No se creó bucket ni se desplegó carga de imágenes o copia de seguridad para evitar ampliar permisos o activar recursos sin capacidad de verificar el costo.
-- No hay aún suite automatizada de API, prueba ofensiva completa, medición Lighthouse ni revisión manual móvil. La comprobación ejecutada en esta sesión fue build/tipos/lint/formato, auditoría de dependencias de producción y smoke tests locales de `/api/posts` y `/api/rss`.
-- Fases 8, 9, 10, 10.1 y 11 no alcanzan todavía todos sus criterios de aceptación. Fase 12 requiere seguimiento continuo.
+- Fase 8: el Worker `unknow-admin` está desplegado y su app `unknow-admin` está protegida por Cloudflare Access. El destino es solo ese Worker; la política `unknow-admin-owner-only` permite exclusivamente la identidad del dueño. El correo real y el secreto del Worker están configurados en Cloudflare; no se guardan en el repositorio.
+- La separación evita proteger las rutas públicas de `unknow-api`. Verificación sin sesión: `/admin` y `/api/admin/posts` en el Worker admin redirigen a Access (302); `GET /api/posts` en el Worker público responde 200. Con la sesión del dueño, el panel carga las tres publicaciones, estadísticas y moderación de comentarios.
+- El panel incluye editor, vista previa, borradores y publicación; el flujo completo de crear/publicar desde un teléfono todavía requiere revisión manual en móvil antes de dar por aceptado ese criterio.
+- Fase 10.1: la carga de imágenes privadas a R2 y el respaldo semanal requieren configurar R2 y un destino privado de GitHub. Siguen pendientes; no se almacenaron imágenes mediante enlaces públicos.
+- Fases 9 y 10: faltan revisión ofensiva completa, pruebas automáticas específicas de API, Lighthouse y comprobación manual en móvil. `npm run check` no sustituye esos criterios.
+- Fase 11: falta crear llaves y publicar el primer post real, además de comprobar la configuración de producción final.
+- Fase 12 es mantenimiento continuo.
+
+### Decisión técnica de Fase 8
+
+- Access no aceptó reglas de ruta en `workers.dev` como destino. Proteger el Worker público habría bloqueado también lectura, desbloqueo y comentarios.
+- Con autorización del dueño, se separó el panel en `api/src/admin-worker.ts`, configurado por `api/wrangler-admin.jsonc`. Reutiliza el router administrativo, exige identidad de Cloudflare Access y valida el correo del dueño; rutas ajenas a `/admin` y `/api/admin*` responden 404.
+- El Worker `unknow-admin` comparte D1 con la API, y su secreto `ADMIN_OWNER_EMAIL` está configurado fuera del repositorio. Los secretos locales de ejemplo no se usan para identificar al dueño en producción.
+- `npm run check` pasó. Wrangler desplegó el Worker. El panel autenticado mostró publicaciones, visitas y comentarios; las rutas protegidas redirigieron sin sesión, mientras `/api/posts` permaneció público.
