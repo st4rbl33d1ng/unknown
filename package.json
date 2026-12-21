@@ -39,6 +39,7 @@
     "concurrently": "9.2.5",
     "css-select": "7.0.0",
     "css-what": "8.1.0",
+    "esbuild": "^0.28.2",
     "eslint": "10.17.0",
     "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",

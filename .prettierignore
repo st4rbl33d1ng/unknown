@@ -1,5 +1,6 @@
 node_modules/
 web/dist/
+web/public/scripts/
 web/.astro/
 api/.wrangler/
 package-lock.json

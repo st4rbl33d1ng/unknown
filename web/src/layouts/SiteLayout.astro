@@ -33,6 +33,11 @@ const csp = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <meta http-equiv="Content-Security-Policy" content={csp} />
+    <meta name="api-base-url" content={configuredApi ?? ''} />
+    <meta
+      name="turnstile-site-key"
+      content={import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? ''}
+    />
     <meta name="theme-color" content="#050505" />
     <title>{title}</title>
   </head>

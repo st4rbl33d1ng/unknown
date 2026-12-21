@@ -7,10 +7,12 @@ type PublicPost = {
 const storageKey = 'unknow.access-token';
 const status = document.querySelector<HTMLParagraphElement>('#list-status')!;
 const list = document.querySelector<HTMLElement>('#post-list')!;
-const configuredApi = import.meta.env.PUBLIC_API_BASE_URL?.replace(/\/+$/, '');
+const configuredApi = document
+  .querySelector<HTMLMetaElement>('meta[name="api-base-url"]')
+  ?.content.replace(/\/+$/, '');
 const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 const apiBase = configuredApi || (localHost ? 'http://127.0.0.1:8787' : '');
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+const basePath = '';
 
 function savedToken(): string | null {
   try {

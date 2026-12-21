@@ -33,10 +33,14 @@ const commentsStatus = document.querySelector<HTMLElement>('#comments-status')!;
 const commentList = document.querySelector<HTMLElement>('#comment-list')!;
 const commentFormSlot =
   document.querySelector<HTMLElement>('#comment-form-slot')!;
-const configuredApi = import.meta.env.PUBLIC_API_BASE_URL?.replace(/\/+$/, '');
+const configuredApi = document
+  .querySelector<HTMLMetaElement>('meta[name="api-base-url"]')
+  ?.content.replace(/\/+$/, '');
 const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 const apiBase = configuredApi || (localHost ? 'http://127.0.0.1:8787' : '');
-const configuredSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
+const configuredSiteKey = document.querySelector<HTMLMetaElement>(
+  'meta[name="turnstile-site-key"]',
+)?.content;
 const siteKey =
   configuredSiteKey || (localHost ? '1x00000000000000000000AA' : '');
 const slug = new URL(window.location.href).searchParams.get('slug');

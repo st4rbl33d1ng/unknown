@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "npm run build:scripts && astro build",
+    "build:scripts": "esbuild src/scripts/index.ts src/scripts/post.ts --bundle --format=esm --target=es2022 --outdir=public/scripts --entry-names=[name]",
     "preview": "astro preview"
   },
   "devDependencies": {
