@@ -36,27 +36,36 @@ export default {
     executionContext: ExecutionContext,
   ): Promise<Response> {
     const pathname = new URL(request.url).pathname;
-    if (
-      pathname !== '/admin' &&
-      pathname !== '/api/admin' &&
-      !pathname.startsWith('/api/admin/')
-    ) {
+    try {
+      if (
+        pathname !== '/admin' &&
+        pathname !== '/api/admin' &&
+        !pathname.startsWith('/api/admin/')
+      ) {
+        return secureResponse(
+          Response.json({ error: 'Not found' }, { status: 404 }),
+        );
+      }
+      const identity = await executionContext.access?.getIdentity();
+      if (!identity?.email) {
+        return secureResponse(
+          Response.json(
+            { error: 'Se requiere una sesión de Cloudflare Access.' },
+            { status: 403 },
+          ),
+        );
+      }
+      verifiedIdentities.set(request, identity.email);
       return secureResponse(
-        Response.json({ error: 'Not found' }, { status: 404 }),
+        await app.fetch(request, environment, executionContext),
       );
-    }
-    const identity = await executionContext.access?.getIdentity();
-    if (!identity?.email) {
+    } catch {
       return secureResponse(
         Response.json(
-          { error: 'Se requiere una sesión de Cloudflare Access.' },
-          { status: 403 },
+          { error: 'Error interno del servidor.' },
+          { status: 500 },
         ),
       );
     }
-    verifiedIdentities.set(request, identity.email);
-    return secureResponse(
-      await app.fetch(request, environment, executionContext),
-    );
   },
 };

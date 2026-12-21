@@ -629,21 +629,31 @@ export default {
     executionContext: ExecutionContext,
   ): Promise<Response> {
     const pathname = new URL(request.url).pathname;
-    const isAdminPath =
-      pathname === '/admin' ||
-      pathname.startsWith('/api/admin/') ||
-      pathname === '/api/admin';
-    if (isAdminPath) {
-      const identity = await executionContext.access?.getIdentity();
-      if (!identity?.email) {
-        return Response.json(
-          { error: 'Se requiere una sesión de Cloudflare Access.' },
-          { status: 403, headers: { 'Cache-Control': 'no-store' } },
-        );
+    try {
+      const isAdminPath =
+        pathname === '/admin' ||
+        pathname.startsWith('/api/admin/') ||
+        pathname === '/api/admin';
+      if (isAdminPath) {
+        const identity = await executionContext.access?.getIdentity();
+        if (!identity?.email) {
+          return Response.json(
+            { error: 'Se requiere una sesión de Cloudflare Access.' },
+            { status: 403, headers: { 'Cache-Control': 'no-store' } },
+          );
+        }
+        verifiedAdminIdentities.set(request, identity.email);
       }
-      verifiedAdminIdentities.set(request, identity.email);
+      const response = await app.fetch(request, environment, executionContext);
+      return secureResponse(response, pathname);
+    } catch {
+      return secureResponse(
+        Response.json(
+          { error: 'Error interno del servidor.' },
+          { status: 500, headers: { 'Cache-Control': 'no-store' } },
+        ),
+        pathname,
+      );
     }
-    const response = await app.fetch(request, environment, executionContext);
-    return secureResponse(response, pathname);
   },
 };

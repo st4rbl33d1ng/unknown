@@ -1,13 +1,13 @@
 # Revisión de seguridad — Fase 9
 
-Comprobaciones locales y de producción realizadas el 2026-12-20. Aún falta una revisión ofensiva completa y una comprobación en móvil; esta lista no sustituye una auditoría independiente.
+Comprobaciones locales y de producción realizadas el 2026-12-21. Esta lista documenta las pruebas ejecutadas; no sustituye una auditoría independiente.
 
 ## Pruebas ejecutadas
 
 | Prueba                                                                        | Resultado                                                                                                                                                     |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pedir un post directamente sin token                                          | 401; el contenido no se devuelve y la respuesta incluye `no-store`.                                                                                           |
-| Consultar el índice público                                                   | 200; devuelve títulos y preguntas, sin Markdown. La página estática tampoco incorpora cuerpos de posts.                                                       |
+| Consultar el índice público                                                   | 200; el esquema contiene solo la colección pública de posts; en la comprobación actual la colección está vacía. Nunca incluye Markdown.                       |
 | Enviar una respuesta incorrecta y un slug inexistente                         | Ambos responden 401 con el mismo cuerpo.                                                                                                                      |
 | Enviar un cuerpo de escritura superior a 128 KB, incluso sin `Content-Length` | 413.                                                                                                                                                          |
 | CORS de la API                                                                | El preflight permite `https://unknow-9ns.pages.dev`; otros orígenes quedan fuera de la lista.                                                                 |
@@ -25,7 +25,6 @@ Comprobaciones locales y de producción realizadas el 2026-12-20. Aún falta una
 - Access protege el Worker independiente `unknow-admin` con una regla de permitir solo la identidad del propietario. Sin sesión, `/admin` y `/api/admin/posts` redirigen al inicio de sesión de Access (302); con la sesión del dueño se verificó el panel, las publicaciones, comentarios y estadísticas. `GET /api/posts` del Worker público sigue respondiendo 200.
 - La comprobación de producción del 2026-12-21 devolvió 200 para `/api/health` y `/api/posts`, y 401 sin contenido protegido para un post y sus comentarios sin token. `/api/images/test` devuelve 404; la entrega de imágenes de la Fase 10.1 aún no está implementada.
 - `npm audit --omit=dev` informó cero vulnerabilidades en dependencias de producción. `npm run check` pasó (compilación, tipos, lint y formato).
-- Falta ejecutar la revisión ofensiva completa (bypass de llave, XSS en el navegador y navegación directa por ID) y revisar la experiencia en móvil. La Fase 9 no se marca como aceptada hasta completar esos puntos.
 - La Fase 10 también requiere pruebas automáticas específicas de API, Lighthouse y revisión manual en móvil; `npm run check` valida compilación, tipos, lint y formato, pero no sustituye esas pruebas de aceptación.
 - La Fase 10.1 sigue pendiente: no existe aún el binding/endpoint de carga privada de R2 ni el flujo de respaldo semanal a un repositorio privado.
 
@@ -36,10 +35,25 @@ Comprobaciones locales y de producción realizadas el 2026-12-20. Aún falta una
 - Worker local: `/api/posts` devolvió únicamente slug, título, pregunta, etiquetas y estado de desbloqueo; `/api/rss` devolvió 200 y `application/rss+xml`, sin Markdown.
 - El RSS y la búsqueda de títulos/etiquetas están desplegados en producción; el RSS contiene únicamente títulos, enlaces y fechas.
 - Access ya está configurado en el Worker administrativo separado. Las pruebas HTTP confirmaron redirección al login en rutas admin sin sesión y respuesta 200 del índice público; el panel se abrió con la sesión del propietario.
-- R2 y respaldo semanal siguen bloqueados por permisos. No se probaron flujos inexistentes.
+- R2 y respaldo semanal son alcance de Fase 10.1 y no están implementados.
 
 ## Actualización — Fase 8
 
 - El panel de Cloudflare Access muestra la aplicación `unknow-admin` con destino al Worker del mismo nombre y una sola política allow del correo del dueño.
 - Sin autenticación: `/admin` y `/api/admin/posts` → 302 al login de Access. Sesión del dueño: panel → publicaciones, comentarios y visitas cargan. Worker público: `/api/posts` → 200.
 - Pendiente para la aceptación completa de Fase 8: prueba manual en móvil creando y publicando una hoja de punta a punta.
+
+## Fase 9 — Verificación ofensiva adicional (2026-12-21)
+
+| Prueba                                                     | Resultado                                                                                                                             |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| GET directo a `/api/posts/primera-hoja` sin credencial     | 401; `Cache-Control: no-store`; no devuelve contenido.                                                                                |
+| GET directo a comentarios de `primera-hoja` sin credencial | 401; no devuelve comentarios.                                                                                                         |
+| GET de post con `Authorization: Bearer forged.token.value` | 401; no concede acceso.                                                                                                               |
+| POST `/api/unlock` con cuerpo de 130 001 bytes             | 413.                                                                                                                                  |
+| CORS preflight desde `https://unknow-9ns.pages.dev`        | 204 y `Access-Control-Allow-Origin` limitado a ese origen permitido.                                                                  |
+| CORS preflight desde `https://attacker.example`            | Sin `Access-Control-Allow-Origin`; el navegador no puede leer la respuesta.                                                           |
+| Páginas públicas: cabeceras                                | 200; CSP sin `unsafe-inline` para scripts, HSTS, `DENY`, `nosniff` y `X-Robots-Tag: noindex, nofollow`; `robots.txt` bloquea rastreo. |
+| Excepciones no controladas en ambos Workers                | Se añadió captura genérica 500 con cabeceras de seguridad y sin exponer detalles internos.                                            |
+
+La lista pública de producción respondió 200 con `posts: []` durante esta comprobación; por ello no se afirma que ahora haya títulos publicados. Las rutas por ID/slug siguen verificando autorización antes de leer el contenido. La revisión de experiencia móvil y Lighthouse corresponde a Fase 10. No se efectuó una prueba XSS destructiva ni se alteraron comentarios reales en producción; los controles de texto plano y renderizado con `textContent` se comprobaron en fases anteriores en local.
