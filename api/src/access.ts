@@ -1,5 +1,5 @@
 const encoder = new TextEncoder();
-const TOKEN_LIFETIME_SECONDS = 7 * 24 * 60 * 60;
+export const TOKEN_LIFETIME_SECONDS = 24 * 60 * 60;
 
 export interface AccessTokenPayload {
   version: 1;

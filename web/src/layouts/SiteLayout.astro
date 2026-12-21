@@ -4,6 +4,26 @@ interface Props {
   title: string;
 }
 const { title } = Astro.props;
+const configuredApi = import.meta.env.PUBLIC_API_BASE_URL;
+let apiOrigin = '';
+try {
+  if (configuredApi) apiOrigin = new URL(configuredApi).origin;
+} catch {
+  apiOrigin = '';
+}
+const localApiOrigin = import.meta.env.DEV ? ' http://127.0.0.1:8787' : '';
+const csp = [
+  "default-src 'none'",
+  "script-src 'self' https://challenges.cloudflare.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https://challenges.cloudflare.com",
+  "font-src 'self'",
+  `connect-src 'self' ${apiOrigin}${localApiOrigin} https://challenges.cloudflare.com`,
+  'frame-src https://challenges.cloudflare.com',
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join('; ');
 ---
 
 <!doctype html>
@@ -12,6 +32,7 @@ const { title } = Astro.props;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
+    <meta http-equiv="Content-Security-Policy" content={csp} />
     <meta name="theme-color" content="#050505" />
     <title>{title}</title>
   </head>

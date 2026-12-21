@@ -16,7 +16,7 @@ npm ci
 npm run dev
 ```
 
-Frontend: `http://127.0.0.1:4321/unknow/`  
+Frontend: `http://127.0.0.1:4321/`  
 API de prueba: `http://127.0.0.1:8787/api/health`
 
 ## Comprobaciones y compilación
@@ -36,5 +36,5 @@ npm run deploy
 ```
 
 El comando compila el frontend, despliega la API en Cloudflare Workers y hace
-push de la rama actual. GitHub Actions publica `web/dist` en GitHub Pages al
+push de la rama actual. GitHub Actions publica `web/dist` en Cloudflare Pages al
 recibir ese push. No se guardan credenciales en el repositorio.

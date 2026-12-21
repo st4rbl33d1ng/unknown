@@ -5,10 +5,18 @@
   "compatibility_date": "2026-01-01",
   "workers_dev": true,
   "vars": {
-    "CORS_ORIGIN": "https://st4rbl33d1ng.github.io",
+    "CORS_ORIGIN": "https://st4rbl33d1ng.github.io,https://unknow-9ns.pages.dev",
   },
   "observability": {
     "enabled": true,
+  },
+  "access": {
+    "dev": {
+      "aud": "unknow-admin-local",
+      "identity": {
+        "email": "owner@localhost.invalid",
+      },
+    },
   },
   "d1_databases": [
     {

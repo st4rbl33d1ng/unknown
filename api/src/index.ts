@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { cors } from 'hono/cors';
+import { createAdminRouter } from './admin.js';
 import {
   equalBytes,
   hashAnswer,
@@ -8,6 +9,7 @@ import {
   hashVisitorKey,
   normalizeAnswer,
   signAccessToken,
+  TOKEN_LIFETIME_SECONDS,
   verifyAccessToken,
 } from './access.js';
 
@@ -18,6 +20,7 @@ type Bindings = {
   TURNSTILE_SECRET_KEY?: string;
   CORS_ORIGIN?: string;
   VIEW_FINGERPRINT_SECRET?: string;
+  ADMIN_OWNER_EMAIL?: string;
 };
 
 type Variables = {
@@ -43,11 +46,13 @@ type PostRecord = {
 };
 
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
+const verifiedAdminIdentities = new WeakMap<Request, string>();
 const MAX_FAILURES = 5;
 const LOCK_MS = 15 * 60 * 1000;
 const WINDOW_MS = LOCK_MS;
 const COMMENT_RATE_WINDOW_MS = 10 * 60 * 1000;
 const COMMENT_RATE_LIMIT = 3;
+const MAX_API_BODY_BYTES = 128_000;
 const DUMMY_KEY: KeyRecord = {
   key_id: 'missing-key',
   answer_hash:
@@ -98,13 +103,61 @@ async function recordVisit(
 
 app.use('/api/*', async (context, next) => {
   if (!context.env.CORS_ORIGIN) return next();
+  const allowedOrigins = context.env.CORS_ORIGIN.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
   return cors({
-    origin: context.env.CORS_ORIGIN,
+    origin: (origin) => (allowedOrigins.includes(origin) ? origin : ''),
     allowHeaders: ['Authorization', 'Content-Type'],
     allowMethods: ['GET', 'POST', 'OPTIONS'],
     maxAge: 600,
   })(context, next);
 });
+
+app.use('/api/*', async (context, next) => {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(context.req.method)) {
+    return next();
+  }
+  const contentLength = context.req.header('Content-Length');
+  if (contentLength !== undefined) {
+    if (!/^\d+$/.test(contentLength)) {
+      return context.json({ error: 'Content-Length inválido.' }, 400);
+    }
+    if (Number(contentLength) > MAX_API_BODY_BYTES) {
+      return context.json({ error: 'Solicitud demasiado grande.' }, 413);
+    }
+  }
+  const body = context.req.raw.clone().body;
+  if (body) {
+    const reader = body.getReader();
+    let totalBytes = 0;
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      totalBytes += chunk.value.byteLength;
+      if (totalBytes > MAX_API_BODY_BYTES) {
+        await reader.cancel();
+        return context.json({ error: 'Solicitud demasiado grande.' }, 413);
+      }
+    }
+  }
+  return next();
+});
+
+function secureResponse(response: Response, pathname: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('Referrer-Policy', 'no-referrer');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  headers.set('Strict-Transport-Security', 'max-age=31536000');
+  if (pathname.startsWith('/api/')) headers.set('Cache-Control', 'no-store');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 function secretsAvailable(environment: Bindings): environment is Bindings & {
   TOKEN_SECRET: string;
@@ -263,7 +316,7 @@ app.post('/api/unlock', async (context) => {
       context.env.TOKEN_SECRET,
     );
     context.header('Cache-Control', 'no-store');
-    return context.json({ token, expiresIn: 7 * 24 * 60 * 60 });
+    return context.json({ token, expiresIn: TOKEN_LIFETIME_SECONDS });
   }
 
   await context.env.DB.prepare(
@@ -513,6 +566,35 @@ app.post('/api/posts/:slug/comments', requireAccess, async (context) => {
   return context.json({ ok: true }, 201);
 });
 
+app.route(
+  '/',
+  createAdminRouter((request) => verifiedAdminIdentities.get(request)),
+);
+
 app.notFound((context) => context.json({ error: 'Not found' }, 404));
 
-export default app;
+export default {
+  async fetch(
+    request: Request,
+    environment: Bindings,
+    executionContext: ExecutionContext,
+  ): Promise<Response> {
+    const pathname = new URL(request.url).pathname;
+    const isAdminPath =
+      pathname === '/admin' ||
+      pathname.startsWith('/api/admin/') ||
+      pathname === '/api/admin';
+    if (isAdminPath) {
+      const identity = await executionContext.access?.getIdentity();
+      if (!identity?.email) {
+        return Response.json(
+          { error: 'Se requiere una sesión de Cloudflare Access.' },
+          { status: 403, headers: { 'Cache-Control': 'no-store' } },
+        );
+      }
+      verifiedAdminIdentities.set(request, identity.email);
+    }
+    const response = await app.fetch(request, environment, executionContext);
+    return secureResponse(response, pathname);
+  },
+};
