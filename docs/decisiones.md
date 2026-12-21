@@ -97,7 +97,7 @@
 - Se añadió `GET /api/rss`, que publica títulos, enlaces y fechas, sin contenido; los posts ocultos y borradores se excluyen. Para ocultar una hoja, el API exige un slug de al menos 32 caracteres.
 - Se añadió una página 404 temática del cuaderno.
 - Verificado localmente: índice 200 con títulos/preguntas/etiquetas; RSS 200 con tipo `application/rss+xml` y solo títulos/enlaces/fechas. El build, tipos, lint y formato pasan.
-- La Fase 13 sigue parcial: falta probar ocultos con una fila dedicada en D1 y desplegar/verificar RSS y búsqueda en producción.
+- La búsqueda y el RSS se desplegaron en producción con el commit c97bf81. El Worker respondió 200 para el índice y RSS, con RSS solo de títulos, y 401 al solicitar un post sin token. Falta probar posts ocultos con una fila dedicada en D1.
 
 ## Pendientes registrados el 2026-12-21
 
