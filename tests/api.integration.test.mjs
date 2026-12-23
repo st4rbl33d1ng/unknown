@@ -20,9 +20,37 @@ const salt = randomBytes(16);
 const digest = pbkdf2Sync(answer, salt, 100_000, 32, 'sha256').toString('hex');
 let worker;
 let adminWorker;
+const workerLogs = { public: '', admin: '' };
 const generatedDevVars = 'api/.dev.vars';
 let createdDevVars = false;
 let integrationToken = '';
+
+function startWorker(config, port, key) {
+  const child = spawn(
+    process.execPath,
+    [
+      wranglerBin,
+      'dev',
+      '--config',
+      config,
+      '--port',
+      String(port),
+      '--ip',
+      '127.0.0.1',
+    ],
+    {
+      cwd: '.',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    },
+  );
+  const keepLogs = (chunk) => {
+    workerLogs[key] = `${workerLogs[key]}${chunk.toString()}`.slice(-8000);
+  };
+  child.stdout?.on('data', keepLogs);
+  child.stderr?.on('data', keepLogs);
+  return child;
+}
 
 function wrangler(args, options = {}) {
   const result = spawnSync(process.execPath, [wranglerBin, ...args], {
@@ -39,17 +67,28 @@ function wrangler(args, options = {}) {
   return result.stdout;
 }
 
-async function waitForWorker(url, label) {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
+async function waitForWorker(url, label, key, child) {
+  let lastStatus = 'sin respuesta';
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    if (child.exitCode !== null) {
+      throw new Error(
+        `${label} terminó con código ${child.exitCode}. ${workerLogs[key].slice(-2000)}`,
+      );
+    }
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(5000),
+      });
       if (response.ok) return;
+      lastStatus = `HTTP ${response.status}`;
     } catch {
       // The local Worker is still starting.
     }
-    await delay(250);
+    await delay(500);
   }
-  throw new Error(`${label} did not start.`);
+  throw new Error(
+    `${label} no respondió (${lastStatus}). ${workerLogs[key].slice(-2000)}`,
+  );
 }
 
 before(async () => {
@@ -88,38 +127,20 @@ before(async () => {
     '--config',
     'api/wrangler.jsonc',
   ]);
-  worker = spawn(
-    process.execPath,
-    [
-      wranglerBin,
-      'dev',
-      '--config',
-      'api/wrangler.jsonc',
-      '--port',
-      '8789',
-      '--ip',
-      '127.0.0.1',
-    ],
-    { cwd: '.', stdio: 'ignore', windowsHide: true },
+  worker = startWorker('api/wrangler.jsonc', 8789, 'public');
+  await waitForWorker(
+    `${apiOrigin}/api/health`,
+    'Public Worker',
+    'public',
+    worker,
   );
-  adminWorker = spawn(
-    process.execPath,
-    [
-      wranglerBin,
-      'dev',
-      '--config',
-      'api/wrangler-admin.jsonc',
-      '--port',
-      '8790',
-      '--ip',
-      '127.0.0.1',
-    ],
-    { cwd: '.', stdio: 'ignore', windowsHide: true },
+  adminWorker = startWorker('api/wrangler-admin.jsonc', 8790, 'admin');
+  await waitForWorker(
+    `${adminOrigin}/api/admin/posts`,
+    'Admin Worker',
+    'admin',
+    adminWorker,
   );
-  await Promise.all([
-    waitForWorker(`${apiOrigin}/api/health`, 'Public Worker'),
-    waitForWorker(`${adminOrigin}/api/admin/posts`, 'Admin Worker'),
-  ]);
 });
 
 after(() => {
