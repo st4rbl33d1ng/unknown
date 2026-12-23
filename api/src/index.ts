@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { cors } from 'hono/cors';
 import { createAdminRouter } from './admin.js';
+import { requestLimit } from './request-limit.js';
 import {
   equalBytes,
   hashAnswer,
@@ -54,8 +55,6 @@ const LOCK_MS = 15 * 60 * 1000;
 const WINDOW_MS = LOCK_MS;
 const COMMENT_RATE_WINDOW_MS = 10 * 60 * 1000;
 const COMMENT_RATE_LIMIT = 3;
-const MAX_API_BODY_BYTES = 128_000;
-const MAX_IMAGE_REQUEST_BYTES = 4_100_000;
 const DUMMY_KEY: KeyRecord = {
   key_id: 'missing-key',
   answer_hash:
@@ -117,43 +116,7 @@ app.use('/api/*', async (context, next) => {
   })(context, next);
 });
 
-app.use('/api/*', async (context, next) => {
-  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(context.req.method)) {
-    return next();
-  }
-  const contentLength = context.req.header('Content-Length');
-  if (contentLength !== undefined) {
-    if (!/^\d+$/.test(contentLength)) {
-      return context.json({ error: 'Content-Length inválido.' }, 400);
-    }
-    const maxBytes =
-      new URL(context.req.url).pathname === '/api/admin/images/upload'
-        ? MAX_IMAGE_REQUEST_BYTES
-        : MAX_API_BODY_BYTES;
-    if (Number(contentLength) > maxBytes) {
-      return context.json({ error: 'Solicitud demasiado grande.' }, 413);
-    }
-  }
-  const maxBytes =
-    new URL(context.req.url).pathname === '/api/admin/images/upload'
-      ? MAX_IMAGE_REQUEST_BYTES
-      : MAX_API_BODY_BYTES;
-  const body = context.req.raw.clone().body;
-  if (body) {
-    const reader = body.getReader();
-    let totalBytes = 0;
-    while (true) {
-      const chunk = await reader.read();
-      if (chunk.done) break;
-      totalBytes += chunk.value.byteLength;
-      if (totalBytes > maxBytes) {
-        await reader.cancel();
-        return context.json({ error: 'Solicitud demasiado grande.' }, 413);
-      }
-    }
-  }
-  return next();
-});
+app.use('/api/*', requestLimit);
 
 function secureResponse(response: Response, pathname: string): Response {
   const headers = new Headers(response.headers);

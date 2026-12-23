@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
 
 const apiOrigin = 'http://127.0.0.1:8789';
+const adminOrigin = 'http://127.0.0.1:8790';
 const wranglerBin = fileURLToPath(
   new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url),
 );
@@ -18,6 +19,7 @@ const slug = `test-post-${fixture}`;
 const salt = randomBytes(16);
 const digest = pbkdf2Sync(answer, salt, 100_000, 32, 'sha256').toString('hex');
 let worker;
+let adminWorker;
 const generatedDevVars = 'api/.dev.vars';
 let createdDevVars = false;
 let integrationToken = '';
@@ -37,16 +39,17 @@ function wrangler(args, options = {}) {
   return result.stdout;
 }
 
-async function waitForApi() {
-  for (let attempt = 0; attempt < 40; attempt += 1) {
+async function waitForWorker(url, label) {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
     try {
-      const response = await fetch(`${apiOrigin}/api/health`);
+      const response = await fetch(url);
       if (response.ok) return;
     } catch {
-      await delay(250);
+      // The local Worker is still starting.
     }
+    await delay(250);
   }
-  throw new Error('Local Worker did not start.');
+  throw new Error(`${label} did not start.`);
 }
 
 before(async () => {
@@ -99,11 +102,29 @@ before(async () => {
     ],
     { cwd: '.', stdio: 'ignore', windowsHide: true },
   );
-  await waitForApi();
+  adminWorker = spawn(
+    process.execPath,
+    [
+      wranglerBin,
+      'dev',
+      '--config',
+      'api/wrangler-admin.jsonc',
+      '--port',
+      '8790',
+      '--ip',
+      '127.0.0.1',
+    ],
+    { cwd: '.', stdio: 'ignore', windowsHide: true },
+  );
+  await Promise.all([
+    waitForWorker(`${apiOrigin}/api/health`, 'Public Worker'),
+    waitForWorker(`${adminOrigin}/api/admin/posts`, 'Admin Worker'),
+  ]);
 });
 
 after(() => {
   worker?.kill();
+  adminWorker?.kill();
   const sql = `DELETE FROM posts WHERE id = '${postId}'; DELETE FROM keys WHERE id = '${keyId}';`;
   wrangler([
     'd1',
@@ -203,6 +224,70 @@ test('R2 images upload through admin and stay behind the post token', async () =
   const removed = await fetch(`${apiOrigin}/api/admin/images/${image.id}`, {
     method: 'DELETE',
     headers: { Origin: apiOrigin, 'X-Admin-Request': '1' },
+  });
+  assert.equal(removed.status, 200);
+});
+
+test('admin worker enforces write limits and serves private images to the public API', async () => {
+  const adminHeaders = { Origin: adminOrigin, 'X-Admin-Request': '1' };
+  const crossOrigin = await fetch(`${adminOrigin}/api/admin/posts`, {
+    method: 'POST',
+    headers: {
+      Origin: 'https://attacker.example',
+      'X-Admin-Request': '1',
+      'Content-Type': 'application/json',
+    },
+    body: '{}',
+  });
+  assert.equal(crossOrigin.status, 403);
+
+  const oversizedJson = await fetch(`${adminOrigin}/api/admin/posts`, {
+    method: 'POST',
+    headers: { ...adminHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: 'x'.repeat(130_000) }),
+  });
+  assert.equal(oversizedJson.status, 413);
+
+  const oversizedForm = new FormData();
+  oversizedForm.set('postId', postId);
+  oversizedForm.set('altText', 'Demasiado grande');
+  oversizedForm.set(
+    'file',
+    new Blob([Buffer.alloc(4_200_000)], { type: 'image/webp' }),
+    'image.webp',
+  );
+  const oversizedUpload = await fetch(
+    `${adminOrigin}/api/admin/images/upload`,
+    { method: 'POST', headers: adminHeaders, body: oversizedForm },
+  );
+  assert.equal(oversizedUpload.status, 413);
+
+  const bytes = Buffer.from(
+    'UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==',
+    'base64',
+  );
+  const form = new FormData();
+  form.set('postId', postId);
+  form.set('altText', 'Imagen desde el Worker administrativo');
+  form.set('file', new Blob([bytes], { type: 'image/webp' }), 'image.webp');
+  const uploaded = await fetch(`${adminOrigin}/api/admin/images/upload`, {
+    method: 'POST',
+    headers: adminHeaders,
+    body: form,
+  });
+  assert.equal(uploaded.status, 201);
+  const { image } = await uploaded.json();
+
+  const served = await fetch(`${apiOrigin}/api/images/${image.id}`, {
+    headers: { Authorization: `Bearer ${integrationToken}` },
+  });
+  assert.equal(served.status, 200);
+  assert.equal(served.headers.get('content-type'), 'image/webp');
+  assert.deepEqual(Buffer.from(await served.arrayBuffer()), bytes);
+
+  const removed = await fetch(`${adminOrigin}/api/admin/images/${image.id}`, {
+    method: 'DELETE',
+    headers: adminHeaders,
   });
   assert.equal(removed.status, 200);
 });

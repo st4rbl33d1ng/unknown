@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { hashAnswer, normalizeAnswer } from './access.js';
+import { requestLimit } from './request-limit.js';
 
 type AdminBindings = {
   DB: D1Database;
@@ -141,6 +142,8 @@ export function createAdminRouter(identityFor: AdminIdentity) {
 
   admin.use('/api/admin', guard);
   admin.use('/api/admin/*', guard);
+  admin.use('/api/admin', requestLimit);
+  admin.use('/api/admin/*', requestLimit);
   admin.use('/admin', guard);
   admin.get('/admin', (context) => {
     context.header('Cache-Control', 'no-store');

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
@@ -51,6 +52,44 @@ function runWrangler(args, label) {
   return result.stdout;
 }
 
+async function sqliteFilesIn(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...(await sqliteFilesIn(path)));
+    else if (entry.isFile() && entry.name.endsWith('.sqlite')) files.push(path);
+  }
+  return files;
+}
+
+async function verifyRestoredIntegrity(directory) {
+  let restoredDatabaseFound = false;
+  for (const file of await sqliteFilesIn(directory)) {
+    const database = new DatabaseSync(file);
+    try {
+      const schema = database
+        .prepare(
+          "SELECT COUNT(*) AS total FROM sqlite_master WHERE type='table' AND name='posts'",
+        )
+        .get();
+      if (Number(schema?.total) !== 1) continue;
+      restoredDatabaseFound = true;
+      const rows = database.prepare('PRAGMA integrity_check').all();
+      if (rows.length !== 1 || rows[0]?.integrity_check !== 'ok') {
+        throw new Error(
+          'La restauración no supera la comprobación de integridad.',
+        );
+      }
+    } finally {
+      database.close();
+    }
+  }
+  if (!restoredDatabaseFound) {
+    throw new Error('No se encontró la base restaurada para verificar.');
+  }
+}
+
 function parseJsonOutput(output, label) {
   const start = output.search(/[\[{]/);
   if (start < 0) throw new Error(`${label}: respuesta JSON vacía.`);
@@ -75,7 +114,8 @@ const countsSql = `SELECT
   (SELECT COUNT(*) FROM post_tags) AS post_tags,
   (SELECT COUNT(*) FROM images) AS images,
   (SELECT COUNT(*) FROM unlock_attempts) AS unlock_attempts,
-  (SELECT COUNT(*) FROM comment_rate_limits) AS comment_rate_limits;`;
+  (SELECT COUNT(*) FROM comment_rate_limits) AS comment_rate_limits,
+  (SELECT COUNT(*) FROM d1_migrations) AS d1_migrations;`;
 
 await mkdir(backupDir, { recursive: true });
 await mkdir(restoreState, { recursive: true });
@@ -230,6 +270,8 @@ if (foreignKeys.some((result) => (result.results ?? []).length > 0)) {
   throw new Error('La restauración contiene referencias rotas.');
 }
 
+await verifyRestoredIntegrity(restoreState);
+
 const sql = await readFile(sqlFile);
 const imageJson = await readFile(imagesFile);
 const manifest = {
@@ -241,8 +283,11 @@ const manifest = {
     images: createHash('sha256').update(imageJson).digest('hex'),
   },
   restoreVerified: true,
+  integrityVerified: true,
 };
 await writeFile(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`, {
   mode: 0o600,
 });
-console.log('Respaldo de D1 verificado; conteos y referencias coinciden.');
+console.log(
+  'Respaldo de D1 verificado; conteos, integridad y referencias coinciden.',
+);

@@ -51,5 +51,7 @@ En desarrollo, `.dev.vars` puede usar el correo ficticio
 PBKDF2-SHA-256 con sal aleatoria, nunca en texto plano. La carga administrativa
 comprime imágenes permitidas a WebP y las guarda en el bucket privado `IMAGES`;
 la API pública solo entrega un archivo después de verificar el token del post.
-El respaldo semanal a un repositorio privado se configura en
-`.github/workflows/backup-weekly.yml`.
+El router administrativo aplica los límites de cuerpo (128 KB para JSON y
+4,1 MB para la carga de imágenes) después de validar identidad y origen, tanto
+en el Worker público como en `unknow-admin`. El respaldo semanal a un
+repositorio privado se configura en `.github/workflows/backup-weekly.yml`.

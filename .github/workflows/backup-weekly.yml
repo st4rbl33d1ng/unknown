@@ -76,5 +76,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "${snapshot}"
-          git commit -m "backup: ${snapshot#backups/}"
+          if git diff --cached --quiet; then
+            echo "El snapshot ya estaba guardado en el repositorio privado."
+          else
+            git commit -m "backup: ${snapshot#backups/}"
+          fi
           git push origin HEAD:main
