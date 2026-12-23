@@ -91,13 +91,14 @@
 - La primera comprobación del sitio reveló que CSP bloqueaba scripts inline. Astro seguía insertándolos inline al importar módulos; se decidió compilar los dos scripts a archivos estáticos con esbuild y referenciarlos con `src` explícito. La configuración del API y la sitekey se inyectan en metadatos HTML. El navegador confirmó la carga de los tres títulos y la presentación de la pregunta al seleccionar una hoja. Esta decisión mantiene `script-src 'self'` sin habilitar `unsafe-inline` para scripts.
 - La tarifa Free de Pages documenta 500 builds al mes y máximo de 20 000 archivos por sitio; no requiere cambiar el Worker ni D1 de plan. Referencias: https://developers.cloudflare.com/pages/platform/limits/ y https://developers.cloudflare.com/pages/configuration/headers/.
 
-## Fase 13 — Extras de experiencia (parcial)
+## Fase 13 — Extras de experiencia (aceptada 2026-12-23)
 
 - El índice permite buscar exclusivamente títulos y etiquetas. `GET /api/posts` añade etiquetas públicas, nunca Markdown.
 - Se añadió `GET /api/rss`, que publica títulos, enlaces y fechas, sin contenido; los posts ocultos y borradores se excluyen. Para ocultar una hoja, el API exige un slug de al menos 32 caracteres.
 - Se añadió una página 404 temática del cuaderno.
 - Verificado localmente: índice 200 con títulos/preguntas/etiquetas; RSS 200 con tipo `application/rss+xml` y solo títulos/enlaces/fechas. El build, tipos, lint y formato pasan.
-- La búsqueda y el RSS se desplegaron en producción con el commit c97bf81. El Worker respondió 200 para el índice y RSS, con RSS solo de títulos, y 401 al solicitar un post sin token. Falta probar posts ocultos con una fila dedicada en D1.
+- La búsqueda y el RSS se desplegaron en producción con el commit c97bf81. El Worker respondió 200 para el índice y RSS, con RSS solo de títulos, y 401 al solicitar un post sin token.
+- El 2026-12-23 se añadió una prueba de integración con una fila oculta dedicada en D1: la hoja no aparece en `/api/posts` ni en `/api/rss` (ni antes ni después de desbloquearla), se abre por enlace directo con su llave y el Worker administrativo rechaza slugs ocultos de menos de 32 caracteres. `npm test` pasa 12/12. **Fase 13 aceptada**.
 
 ## Estado y pendientes actualizados — 2026-12-21
 
@@ -109,6 +110,7 @@
 - Fase 10: pruebas de API y renderizado seguro añadidas al workflow de Pages; la ejecución más reciente en producción de Lighthouse dio rendimiento, accesibilidad y buenas prácticas 1.00 en escritorio y emulación móvil, CLS 0, TBT 0 y ninguna incidencia de consola. La aceptación de navegación visual completa desde un teléfono físico y un envío real mediante Turnstile sigue pendiente; la emulación del navegador no sustituye esa comprobación. Detalles en `docs/seguridad-pruebas.md`.
 - Fase 11: aceptada el 2026-12-23; hoja real `Hoja cero` publicada con su llave de entrada, datos demo eliminados y respaldo verificado. Quedan pendientes las comprobaciones manuales en móvil y Turnstile de fases anteriores.
 - Fase 12 es mantenimiento continuo.
+- Fase 13: aceptada el 2026-12-23; búsqueda por títulos y etiquetas, RSS sin contenido, 404 temática y verificación de hojas ocultas con fila dedicada en D1 completados.
 
 ### Decisión técnica de Fase 8
 

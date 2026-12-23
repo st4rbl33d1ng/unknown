@@ -16,6 +16,8 @@ const fixture = randomBytes(8).toString('hex');
 const keyId = `test-key-${fixture}`;
 const postId = `test-post-${fixture}`;
 const slug = `test-post-${fixture}`;
+const hiddenPostId = `test-hidden-${fixture}`;
+const hiddenSlug = `oculta-${fixture}-${'x'.repeat(16)}`;
 const salt = randomBytes(16);
 const digest = pbkdf2Sync(answer, salt, 100_000, 32, 'sha256').toString('hex');
 let worker;
@@ -116,7 +118,7 @@ before(async () => {
     '--config',
     'api/wrangler.jsonc',
   ]);
-  const sql = `INSERT INTO keys (id, question, answer_hash, answer_salt, hash_algorithm, hash_iterations, internal_note) VALUES ('${keyId}', 'Pregunta de integración', '${digest}', '${salt.toString('hex')}', 'pbkdf2-sha256', 100000, ''); INSERT INTO posts (id, slug, title, content_markdown, status) VALUES ('${postId}', '${slug}', 'Hoja de integración', '# Contenido protegido\n\n<script>alert(1)</script>', 'published'); INSERT INTO post_keys (post_id, key_id) VALUES ('${postId}', '${keyId}'); INSERT INTO views (post_id, total) VALUES ('${postId}', 0);`;
+  const sql = `INSERT INTO keys (id, question, answer_hash, answer_salt, hash_algorithm, hash_iterations, internal_note) VALUES ('${keyId}', 'Pregunta de integración', '${digest}', '${salt.toString('hex')}', 'pbkdf2-sha256', 100000, ''); INSERT INTO posts (id, slug, title, content_markdown, status) VALUES ('${postId}', '${slug}', 'Hoja de integración', '# Contenido protegido\n\n<script>alert(1)</script>', 'published'); INSERT INTO post_keys (post_id, key_id) VALUES ('${postId}', '${keyId}'); INSERT INTO views (post_id, total) VALUES ('${postId}', 0); INSERT INTO posts (id, slug, title, content_markdown, status, hidden) VALUES ('${hiddenPostId}', '${hiddenSlug}', 'Hoja oculta de integración', '# Contenido oculto\n\nSolo por enlace directo.', 'published', 1); INSERT INTO post_keys (post_id, key_id) VALUES ('${hiddenPostId}', '${keyId}'); INSERT INTO views (post_id, total) VALUES ('${hiddenPostId}', 0);`;
   wrangler([
     'd1',
     'execute',
@@ -146,7 +148,7 @@ before(async () => {
 after(() => {
   worker?.kill();
   adminWorker?.kill();
-  const sql = `DELETE FROM posts WHERE id = '${postId}'; DELETE FROM keys WHERE id = '${keyId}';`;
+  const sql = `DELETE FROM posts WHERE id IN ('${postId}', '${hiddenPostId}'); DELETE FROM keys WHERE id = '${keyId}';`;
   wrangler([
     'd1',
     'execute',
@@ -173,6 +175,76 @@ test('public listing exposes only public metadata, never Markdown', async () => 
     'unlocked',
   ]);
   assert.equal(JSON.stringify(data).includes('<script>'), false);
+});
+
+test('hidden posts stay out of the index and RSS but open through a direct unlock', async () => {
+  const listing = await (await fetch(`${apiOrigin}/api/posts`)).json();
+  assert.equal(
+    listing.posts.some((item) => item.slug === hiddenSlug),
+    false,
+  );
+
+  const rssResponse = await fetch(`${apiOrigin}/api/rss`);
+  assert.equal(rssResponse.status, 200);
+  assert.match(
+    rssResponse.headers.get('content-type') ?? '',
+    /^application\/rss\+xml/,
+  );
+  const rss = await rssResponse.text();
+  assert.equal(rss.includes(hiddenSlug), false);
+  assert.equal(rss.includes('Hoja oculta de integración'), false);
+  assert.equal(rss.includes('Contenido protegido'), false);
+  assert.ok(rss.includes(slug), 'RSS should list the visible fixture post');
+
+  const unlocked = await fetch(`${apiOrigin}/api/unlock`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slug: hiddenSlug, answer }),
+  });
+  assert.equal(unlocked.status, 200);
+  const { token } = await unlocked.json();
+  const direct = await fetch(`${apiOrigin}/api/posts/${hiddenSlug}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'User-Agent': 'unknow-integration-hidden-browser',
+    },
+  });
+  assert.equal(direct.status, 200);
+  const hidden = await direct.json();
+  assert.equal(hidden.title, 'Hoja oculta de integración');
+  assert.match(hidden.content, /Solo por enlace directo/);
+
+  const listingAfterUnlock = await (
+    await fetch(`${apiOrigin}/api/posts`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  ).json();
+  assert.equal(
+    listingAfterUnlock.posts.some((item) => item.slug === hiddenSlug),
+    false,
+  );
+});
+
+test('admin rejects a hidden post whose slug is not long enough', async () => {
+  const response = await fetch(`${adminOrigin}/api/admin/posts`, {
+    method: 'POST',
+    headers: {
+      Origin: adminOrigin,
+      'X-Admin-Request': '1',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      slug: `oculta-${fixture}`,
+      title: 'Oculta corta',
+      content: 'Contenido de prueba.',
+      status: 'published',
+      hidden: true,
+      keyId,
+      tagIds: [],
+    }),
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /32 caracteres/);
 });
 
 test('post and comments are unavailable without a token or with a forged token', async () => {
