@@ -145,3 +145,15 @@
 - Configuración final de producción revisada: versiones de Workers de Fase 10.1, CORS restringido, bucket R2 privado `unknow-images`, cabeceras de seguridad y Access en `unknow-admin`.
 - `Weekly private backup` #2 (run `51243864281`) terminó en `success` y el snapshot `backups/2026-12-23-51243864281/` (commit `9a0aa88`) se verificó por API: `restoreVerified=true`, `integrityVerified=true`, `database.sql` de 6556 bytes con SHA-256 `68ee90c6…` coincidente, `images.json` (`[]`) coincidente, conteos `posts=1`, `keys=1`, `tags=1`, `post_tags=1`, `post_keys=1`, `views=1`, `comments=0`, `images=0`, `d1_migrations=5`, `unlock_attempts=0`, `comment_rate_limits=0`. El snapshot contiene la hoja real y ningún dato demo.
 - **Fase 11 aceptada**. Quedan como comprobaciones manuales pendientes de fases anteriores la creación y publicación desde un teléfono físico y un comentario real con Turnstile; el resto de la configuración de producción está verificado. La Fase 12 es mantenimiento continuo.
+
+## Rediseño unknown — Fase R0 (2026-12-23)
+
+- Se creó la rama `rediseno-unknown` desde `main` (`8b1ee03`, Fase 13 aceptada) y la etiqueta anotada `pre-rediseno-unknown` para conservar el estado anterior. Todo el rediseño se trabaja en esa rama; `main` permanece como está hasta el lanzamiento.
+- Decisiones del dueño:
+  - Se mantiene Cloudflare como hosting. El link público pasará a `https://unknown.pages.dev` mediante un proyecto nuevo de Pages llamado `unknown`; se confirmará en R1 que Cloudflare asigna ese subdominio exacto. El link actual `unknow-9ns.pages.dev` dejará de usarse al cortar.
+  - No se implementa modal ni texto de bienvenida en la primera visita.
+  - Se confirma el crema `#E9DFBD` como único acento de la paleta; el resto de colores se limita a la sección 3 del roadmap.
+- Alcance: solo presentación y cambio de nombre. No se modifican lógica de acceso, visitas, comentarios, base de datos ni el contenido de la hoja publicada.
+- Inventario completo de referencias al nombre anterior, recursos de GitHub/Cloudflare y restos de estética Y2K en `docs/rediseno-inventario.md`. Los documentos históricos de `docs/` no se reescriben; los nombres activos y textos visibles se actualizan en R1–R7.
+- Hallazgos de disponibilidad: el usuario de GitHub `unknown` pertenece a otra persona y `unknown.github.io` no está disponible; `unknown.xyz` ya está registrado; `unknown.pages.dev` no resuelve actualmente; el GitHub Pages antiguo `https://st4rbl33d1ng.github.io/unknown/` sigue activo (200) y debe retirarse o redirigirse en R1/R9.
+- **Fase R0 aceptada**: rama y etiqueta creadas e inventario entregado. Siguiente fase: R1 (renombrado y link público).
