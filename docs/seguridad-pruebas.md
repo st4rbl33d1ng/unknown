@@ -78,3 +78,15 @@ En esta comprobación histórica el índice devolvió `posts: []`; en Fase 10 se
 - Subida desde el panel en Chromium local: PNG de 3000×2000 (812 KB) → WebP de 2400×1600 (17 KB) en R2 local; el borrado eliminó la fila D1 y el objeto.
 - Workers desplegados el 2026-12-22: `unknow-api` (versión `766a4fe5-3b26-4f6b-a304-4f5dee2b8f4f`) y `unknow-admin` (versión `9440b702-972c-45f7-9c49-15a7a0535b30`). En producción: `/api/health` 200, `/api/posts` 200 con tres títulos, `/api/images/<id>` sin token 401 con `no-store`, `/admin` y `/api/admin/posts` del Worker admin 302 a Access, y Pages 200.
 - Aceptación 2026-12-23: el dueño configuró en GitHub `CLOUDFLARE_BACKUP_API_TOKEN` (solo D1 Edit, sin Pages/Workers/R2) y `BACKUP_REPOSITORY_TOKEN` (Contents read/write solo en `unknow-backup`); los valores no están en el repositorio. La prueba de integración se estabilizó en CI (`9ff5992`) y el workflow `Deploy to Cloudflare Pages` #37 desplegó correctamente. `Weekly private backup` se ejecutó manualmente (run `51241872752`, #1) y terminó en `success`; el snapshot quedó en `st4rbl33d1ng/unknow-backup` en `backups/2026-12-23-51241872752/` (commit `a9749ed`). Verificación independiente por API: `manifest.json` con `restoreVerified` e `integrityVerified` en `true`, 12 tablas con conteos coherentes, `database.sql` de 7123 bytes con SHA-256 `f7183927…` coincidente, e `images.json` (`[]`) con SHA-256 `37517e5f…` coincidente. Fase 10.1 aceptada; queda habilitado el avance a Fase 11.
+
+## Fase 11 — Preparación y revisión de producción (2026-12-23)
+
+- Decisión del dueño: no publicar todavía contenido real y mantener los datos demo hasta que exista la primera hoja real; en ese momento se eliminarán `post-test-001` a `post-test-003`, `key-test-001`, `key-test-002` y la etiqueta `Prueba`.
+- Revisión de producción:
+  - API pública: `/api/health` 200; `/api/posts` 200 con tres títulos demo; `/api/rss` 200 con `application/rss+xml`; post, comentarios e imagen inexistente sin token 401 con `no-store`; cabeceras `X-Frame-Options`, `X-Content-Type-Options`, HSTS, `Referrer-Policy` y `Permissions-Policy` presentes.
+  - CORS: preflight desde `https://unknow-9ns.pages.dev` 204 con ese origen permitido; desde `https://attacker.example` sin `Access-Control-Allow-Origin`.
+  - Worker administrativo: `/admin` y `/api/admin/posts` 302 a Cloudflare Access sin sesión.
+  - Pages: portada y `robots.txt` 200; CSP activa y `X-Robots-Tag: noindex, nofollow`.
+  - Workers desplegados: `unknow-api` versión `766a4fe5-3b26-4f6b-a304-4f5dee2b8f4f` y `unknow-admin` versión `9440b702-972c-45f7-9c49-15a7a0535b30`; bucket `unknow-images` existente y sin dominio público.
+  - GitHub Actions: `Deploy to Cloudflare Pages` #39 (`success`) y `Weekly private backup` #1 (`success`).
+- Pendiente para aceptar Fase 11: crear las llaves reales, publicar la primera hoja real, eliminar los datos demo y verificar el flujo real de desbloqueo, comentarios con Turnstile y respaldo. La prueba manual en teléfono físico también sigue pendiente.

@@ -107,7 +107,7 @@
 - Fase 10.1: se habilitó R2 con el bucket privado `unknow-images`; la subida comprime en el navegador a WebP y el Worker entrega imágenes solo tras validar el token del post. Se creó el destino privado `st4rbl33d1ng/unknow-backup` y se implementó el flujo semanal que restaura D1 en local, compara conteos y valida relaciones. Pruebas locales de imagen y restauración pasan. **Aceptada el 2026-12-23**: los secretos de Actions quedaron configurados y el primer respaldo en `st4rbl33d1ng/unknow-backup` se ejecutó y verificó (ver sección de aceptación al final). Queda habilitado el avance a Fase 11.
 - Fase 9: endurecimiento de errores, token de 24 horas, cabeceras, CORS y controles de entrada completados; los resultados y límites de las pruebas ofensivas están en `docs/seguridad-pruebas.md`.
 - Fase 10: pruebas de API y renderizado seguro añadidas al workflow de Pages; la ejecución más reciente en producción de Lighthouse dio rendimiento, accesibilidad y buenas prácticas 1.00 en escritorio y emulación móvil, CLS 0, TBT 0 y ninguna incidencia de consola. La aceptación de navegación visual completa desde un teléfono físico y un envío real mediante Turnstile sigue pendiente; la emulación del navegador no sustituye esa comprobación. Detalles en `docs/seguridad-pruebas.md`.
-- Fase 11: falta crear llaves y publicar el primer post real, además de comprobar la configuración de producción final.
+- Fase 11: preparación y revisión de producción completadas; falta crear las llaves reales y publicar el primer post real (ver sección de preparación).
 - Fase 12 es mantenimiento continuo.
 
 ### Decisión técnica de Fase 8
@@ -133,3 +133,19 @@
 - `Weekly private backup` se ejecutó manualmente el 2026-12-23 (run `51241872752`, #1) y terminó en `success`: exportó D1 remoto, lo restauró en una base local aislada, verificó conteos, integridad y `foreign_key_check`, y guardó el snapshot en el repositorio privado (commit `a9749ed`).
 - Snapshot verificado de forma independiente vía API de GitHub: `backups/2026-12-23-51241872752/` contiene `manifest.json`, `database.sql` (7123 bytes) e `images.json` (`[]`). `restoreVerified=true`, `integrityVerified=true`; 12 tablas con conteos `posts=3`, `keys=2`, `post_keys=3`, `views=3`, `comments=0`, `tags=1`, `post_tags=3`, `images=0`, `unlock_attempts=3`, `comment_rate_limits=1`, `d1_migrations=5`, `daily_view_fingerprints=0`. Los SHA-256 de `database.sql` (`f71839274c309a2964483d143decdbb04a8b0c38a4e1fb602e8b805087979e61`) e `images.json` (`37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570`) coinciden con el manifiesto.
 - La precisión de permisos se corrigió en `docs/seguridad-pruebas.md` (`1471f82`): el token de respaldo solo tiene D1 Edit, sin Pages/Workers/R2; el script opera únicamente sobre `unknow-db`. **Fase 10.1 aceptada**; se puede avanzar a Fase 11.
+
+## Fase 11 — Preparación (2026-12-23)
+
+- Estado: en curso. No se ha creado ninguna llave real ni publicado ninguna hoja real. El dueño decidió dejar todo listo y eliminar los datos demo (hojas `post-test-001` a `post-test-003`, llaves `key-test-001`/`key-test-002` y etiqueta `Prueba`) solo cuando exista la primera hoja real publicada; hasta entonces se mantienen para no dejar el índice vacío.
+- Configuración de producción revisada el 2026-12-23:
+  - `unknow-api` y `unknow-admin` tienen desplegadas las versiones de Fase 10.1 (`766a4fe5-3b26-4f6b-a304-4f5dee2b8f4f` y `9440b702-972c-45f7-9c49-15a7a0535b30`). `Deploy to Cloudflare Pages` #39 (commit `816b474`) terminó en `success`.
+  - `unknow-api`: `/api/health` 200; `/api/posts` 200 con tres títulos demo; `/api/rss` 200 con `application/rss+xml`; `/api/posts/hoja-de-prueba-01`, sus comentarios y una imagen inexistente sin token devuelven 401 con `no-store` y cabeceras de seguridad. El preflight CORS permite `https://unknow-9ns.pages.dev` y no devuelve `Access-Control-Allow-Origin` para `https://attacker.example`.
+  - `unknow-admin`: `/admin` y `/api/admin/posts` redirigen (302) a Cloudflare Access sin sesión.
+  - Pages: portada y `robots.txt` responden 200 con CSP, `X-Robots-Tag: noindex, nofollow` y cabeceras de seguridad.
+  - R2: el bucket privado `unknow-images` existe y está enlazado en ambos Workers; no se configuró dominio público.
+  - Respaldo semanal: `Weekly private backup` #1 terminó en `success` y el snapshot está verificado en `st4rbl33d1ng/unknow-backup`; la ejecución automática queda programada para los domingos a las 09:00 UTC.
+- Pendiente para aceptar la Fase 11 (requiere al dueño):
+  - Crear al menos una llave real (pregunta pública y respuesta secreta; la respuesta se guarda solo como PBKDF2-SHA-256 con sal) desde `https://unknow-admin.aaronigruwu.workers.dev/admin` o entregando el contenido por un canal seguro.
+  - Publicar la primera hoja real con título, slug, Markdown, etiquetas, llave e imagen opcional.
+  - Tras publicarla, eliminar los datos demo y verificar el índice, el desbloqueo real, los comentarios y el respaldo.
+  - Completar la prueba manual en un teléfono físico (crear y publicar una hoja, y comentar con Turnstile), pendiente de las fases 8 y 10.
