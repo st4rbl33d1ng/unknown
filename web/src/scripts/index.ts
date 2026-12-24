@@ -352,8 +352,6 @@ document.addEventListener('keydown', (event) => {
 if (!apiBase) {
   status.textContent = 'api no configurada para este entorno';
 } else {
-  const rssLink = document.querySelector<HTMLAnchorElement>('#rss-link');
-  if (rssLink) rssLink.href = `${apiBase}/api/rss`;
   search.addEventListener('input', () => {
     selectedIndex = 0;
     renderFilteredPosts();

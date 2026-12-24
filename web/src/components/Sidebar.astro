@@ -1,17 +1,14 @@
 ---
 interface Props {
-  active?: 'posts' | 'etiquetas' | 'buscar' | 'rss' | 'acerca';
-  rssHref?: string;
+  active?: 'posts' | 'etiquetas' | 'buscar';
 }
 
-const { active = 'posts', rssHref = '#rss' } = Astro.props;
+const { active = 'posts' } = Astro.props;
 
 const items = [
   { id: 'posts', label: 'posts', href: '/' },
   { id: 'etiquetas', label: 'etiquetas', href: '/?view=tags' },
   { id: 'buscar', label: 'buscar', href: '/#post-search' },
-  { id: 'rss', label: 'rss', href: rssHref },
-  { id: 'acerca', label: 'acerca de', href: '/#acerca' },
 ] as const;
 ---
 
