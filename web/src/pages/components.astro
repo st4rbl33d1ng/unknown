@@ -1,56 +1,141 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import NotebookButton from '../components/NotebookButton.astro';
-import TextField from '../components/TextField.astro';
-import SheetCard from '../components/SheetCard.astro';
-import Marquee from '../components/Marquee.astro';
-import Odometer from '../components/Odometer.astro';
+import Sidebar from '../components/Sidebar.astro';
+import PostRow from '../components/PostRow.astro';
+import TerminalModal from '../components/TerminalModal.astro';
+import TerminalInput from '../components/TerminalInput.astro';
+import TextButton from '../components/TextButton.astro';
+import TagBadge from '../components/TagBadge.astro';
+import CommentLog from '../components/CommentLog.astro';
 import Divider from '../components/Divider.astro';
 ---
 
-<SiteLayout title="Sistema visual // unknow">
-  <main class="shell showcase">
-    <header class="stack">
-      <p class="eyebrow">cuaderno negro · sistema visual 01</p>
-      <h1>archivo de componentes</h1>
-      <p>
-        Superficies oscuras, tinta clara y detalles metálicos en escala de
-        grises.
-      </p>
-    </header>
-    <Marquee text="ARCHIVO EN CONSTRUCCIÓN · SOLO ESCALA DE GRISES · PÁGINA DE PRUEBA" />
-    <section class="demo-grid" aria-label="Componentes del cuaderno">
-      <SheetCard eyebrow="hoja 001" title="Página de cuaderno">
+<SiteLayout title="Componentes // unknown">
+  <div class="app-frame">
+    <Sidebar active="posts" />
+    <main class="app-main showcase">
+      <header class="stack">
+        <p class="eyebrow">fase r3 · sistema de componentes</p>
+        <h1>
+          unknown
+          <span class="cursor" aria-hidden="true">
+            _
+          </span>
+        </h1>
         <p>
-          Las líneas, el margen y las perforaciones evocan una hoja guardada en
-          un archivo nocturno.
+          Catálogo de piezas reutilizables: barra lateral, filas de post, modal
+          centrado, entrada con prompt, botones de texto, etiquetas y registro
+          de comentarios.
         </p>
-        <NotebookButton>Botón biselado</NotebookButton>
-      </SheetCard>
-      <div class="stack">
-        <h2>Controles</h2>
-        <TextField id="alias" label="Alias" placeholder="anónimo" />
-        <TextField
-          id="question"
-          label="Respuesta de llave"
-          placeholder="escribe aquí"
-          type="password"
-        />
-        <NotebookButton type="submit">Guardar nota</NotebookButton>
-      </div>
-      <div class="stack">
-        <h2>Visitas</h2>
-        <p>
-          Este post lleva <Odometer value={128} label="visitas" /> lecturas.
-        </p>
-        <Divider label="detalle de archivo" />
-        <p class="eyebrow">NOTA 08 · ESTADO: GUARDADO</p>
-      </div>
-    </section>
-    <footer>
-      <a class="ui" href="/">
-        ← volver a portada
-      </a>
-    </footer>
-  </main>
+      </header>
+
+      <section class="section-block" aria-labelledby="rows-title">
+        <h2 id="rows-title">Filas de post</h2>
+        <div class="row-list">
+          <PostRow
+            title="Hoja cero"
+            tag="inicio"
+            status="unlocked"
+            visits={42}
+            maxVisits={100}
+            date="2026-12-22"
+            selected={true}
+            href="#"
+          />
+          <PostRow
+            title="Notas de archivo"
+            tag="bitácora"
+            status="locked"
+            visits={18}
+            maxVisits={100}
+            date="2026-12-19"
+            href="#"
+          />
+          <PostRow
+            title="Registro silencioso"
+            tag="sistema"
+            status="locked"
+            visits={5}
+            maxVisits={100}
+            date="2026-12-10"
+            href="#"
+          />
+        </div>
+      </section>
+
+      <section class="section-block" aria-labelledby="controls-title">
+        <h2 id="controls-title">Entrada, botones y etiquetas</h2>
+        <div class="demo-grid">
+          <div class="stack">
+            <TerminalInput
+              id="demo-answer"
+              label="Respuesta de llave"
+              type="password"
+              placeholder="escribe aquí"
+            />
+            <TerminalInput
+              id="demo-error"
+              label="Estado de error"
+              placeholder="intento anterior"
+              error="respuesta incorrecta · 4 intentos restantes"
+            />
+          </div>
+          <div class="stack">
+            <div class="button-row">
+              <TextButton shortcut="enter">abrir</TextButton>
+              <TextButton shortcut="esc">cerrar</TextButton>
+              <TextButton shortcut="/">buscar</TextButton>
+            </div>
+            <Divider label="etiquetas" />
+            <div class="tag-list">
+              <TagBadge label="inicio" active={true} href="#" />
+              <TagBadge label="bitácora" href="#" />
+              <TagBadge label="sistema" href="#" />
+              <TagBadge label="archivo" href="#" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block" aria-labelledby="modal-title">
+        <h2 id="modal-title">Modal centrado (vista previa)</h2>
+        <TerminalModal title="hoja cero // acceso" preview={true}>
+          <p class="question-copy">¿Cuál es la frase que abre esta entrada?</p>
+          <TerminalInput
+            id="modal-demo-input"
+            type="password"
+            placeholder="escribe tu respuesta"
+          />
+          <div class="button-row">
+            <TextButton shortcut="enter" type="submit">
+              abrir
+            </TextButton>
+            <TextButton shortcut="esc">cancelar</TextButton>
+          </div>
+        </TerminalModal>
+      </section>
+
+      <section class="section-block" aria-labelledby="comments-title">
+        <h2 id="comments-title">Comentarios (registro de terminal)</h2>
+        <div class="comment-log-list">
+          <CommentLog
+            alias="anónimo"
+            date="2026-12-22"
+            body="Lectura limpia. El contraste en negro puro se lee bien en móvil."
+          />
+          <CommentLog
+            alias="visitante"
+            date="2026-12-21"
+            body="Sin ruido visual y directo al texto."
+          />
+        </div>
+      </section>
+
+      <footer>
+        <TextButton shortcut="enter" href="/">
+          volver al índice
+        </TextButton>
+      </footer>
+    </main>
+  </div>
 </SiteLayout>

@@ -18,7 +18,7 @@ Git.
 
 ## Base remota
 
-La base Cloudflare se llama `unknow-db`. La persona propietaria debe iniciar la
+La base Cloudflare se llama `unknown-db`. La persona propietaria debe iniciar la
 sesión de Wrangler con `npx wrangler login` si aún no lo hizo. Después se puede
 aplicar y consultar con:
 

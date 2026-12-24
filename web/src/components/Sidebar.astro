@@ -1,0 +1,39 @@
+---
+interface Props {
+  active?: 'posts' | 'etiquetas' | 'buscar' | 'rss' | 'acerca';
+  rssHref?: string;
+}
+
+const { active = 'posts', rssHref = '#rss' } = Astro.props;
+
+const items = [
+  { id: 'posts', label: 'posts', href: '/' },
+  { id: 'etiquetas', label: 'etiquetas', href: '/?view=tags' },
+  { id: 'buscar', label: 'buscar', href: '/#post-search' },
+  { id: 'rss', label: 'rss', href: rssHref },
+  { id: 'acerca', label: 'acerca de', href: '/#acerca' },
+] as const;
+---
+
+<aside class="sidebar" aria-label="Navegación principal">
+  <a class="brand" href="/" aria-label="unknown — inicio">
+    unknown
+    <span class="cursor cursor-blink" aria-hidden="true">
+      _
+    </span>
+  </a>
+  <nav class="sidebar-nav" aria-label="Secciones">
+    {items.map((item) => (
+      <a
+        class:list={['nav-link', { 'is-active': active === item.id }]}
+        href={item.href}
+        aria-current={active === item.id ? 'page' : undefined}
+      >
+        <span class="nav-prefix" aria-hidden="true">
+          {active === item.id ? '>' : ' '}
+        </span>
+        <span>{item.label}</span>
+      </a>
+    ))}
+  </nav>
+</aside>

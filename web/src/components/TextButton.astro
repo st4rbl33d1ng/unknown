@@ -1,0 +1,25 @@
+---
+interface Props {
+  shortcut?: string;
+  href?: string;
+  type?: 'button' | 'submit' | 'reset';
+}
+
+const { shortcut, href, type = 'button' } = Astro.props;
+---
+
+{href ? (
+  <a class="text-button" href={href}>
+    {shortcut && <span class="text-button-key">[{shortcut}]</span>}
+    <span>
+      <slot />
+    </span>
+  </a>
+) : (
+  <button class="text-button" type={type}>
+    {shortcut && <span class="text-button-key">[{shortcut}]</span>}
+    <span>
+      <slot />
+    </span>
+  </button>
+)}

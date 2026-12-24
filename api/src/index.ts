@@ -220,7 +220,7 @@ app.get('/api/rss', async (context) => {
           "'": '&apos;',
         })[character]!,
     );
-  const origin = context.env.PUBLIC_SITE_URL || 'https://unknow-9ns.pages.dev';
+  const origin = context.env.PUBLIC_SITE_URL || 'https://unknown.pages.dev';
   const items = (results.results ?? [])
     .map(
       (post) =>
@@ -228,7 +228,7 @@ app.get('/api/rss', async (context) => {
     )
     .join('');
   return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>unknow</title><link>${origin}</link><description>Títulos de hojas nuevas; contenido protegido.</description>${items}</channel></rss>`,
+    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>unknown</title><link>${origin}</link><description>Títulos de entradas nuevas; contenido protegido.</description>${items}</channel></rss>`,
     {
       headers: {
         'Content-Type': 'application/rss+xml; charset=utf-8',

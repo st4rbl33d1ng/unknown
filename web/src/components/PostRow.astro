@@ -1,0 +1,48 @@
+---
+import VisitBar from './VisitBar.astro';
+
+interface Props {
+  title: string;
+  tag: string;
+  status: 'locked' | 'unlocked';
+  visits: number;
+  maxVisits?: number;
+  date: string;
+  selected?: boolean;
+  href?: string;
+}
+
+const {
+  title,
+  tag,
+  status,
+  visits,
+  maxVisits = 100,
+  date,
+  selected = false,
+  href,
+} = Astro.props;
+
+const statusLabel = status === 'unlocked' ? 'desbloqueado' : 'bloqueado';
+---
+
+<article class:list={['post-row', { 'is-selected': selected }]}>
+  <div class="post-row-main">
+    {href ? (
+      <a class="post-row-title" href={href}>
+        {title}
+      </a>
+    ) : (
+      <span class="post-row-title">{title}</span>
+    )}
+    <p class="post-row-meta">
+      <span class="post-row-tag">{tag}</span>
+      <span aria-hidden="true">·</span>
+      <span class="post-row-status">{statusLabel}</span>
+    </p>
+  </div>
+  <div class="post-row-stats">
+    <VisitBar value={visits} max={maxVisits} label="visitas" />
+    <time class="post-row-date">{date}</time>
+  </div>
+</article>

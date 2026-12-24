@@ -1,0 +1,17 @@
+---
+interface Props {
+  alias: string;
+  date: string;
+  body: string;
+}
+
+const { alias, date, body } = Astro.props;
+---
+
+<article class="comment-log">
+  <header class="comment-log-meta">
+    <time class="comment-log-date">[{date}]</time>
+    <span class="comment-log-alias">{alias}:</span>
+  </header>
+  <p class="comment-log-body">{body}</p>
+</article>

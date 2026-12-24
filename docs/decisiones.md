@@ -145,3 +145,87 @@
 - Configuración final de producción revisada: versiones de Workers de Fase 10.1, CORS restringido, bucket R2 privado `unknow-images`, cabeceras de seguridad y Access en `unknow-admin`.
 - `Weekly private backup` #2 (run `51243864281`) terminó en `success` y el snapshot `backups/2026-12-23-51243864281/` (commit `9a0aa88`) se verificó por API: `restoreVerified=true`, `integrityVerified=true`, `database.sql` de 6556 bytes con SHA-256 `68ee90c6…` coincidente, `images.json` (`[]`) coincidente, conteos `posts=1`, `keys=1`, `tags=1`, `post_tags=1`, `post_keys=1`, `views=1`, `comments=0`, `images=0`, `d1_migrations=5`, `unlock_attempts=0`, `comment_rate_limits=0`. El snapshot contiene la hoja real y ningún dato demo.
 - **Fase 11 aceptada**. Quedan como comprobaciones manuales pendientes de fases anteriores la creación y publicación desde un teléfono físico y un comentario real con Turnstile; el resto de la configuración de producción está verificado. La Fase 12 es mantenimiento continuo.
+
+## Rediseño unknown — Fase R0 (2026-12-23)
+
+- Se creó la rama `rediseno-unknown` desde `main` (`8b1ee03`, Fase 13 aceptada) y la etiqueta anotada `pre-rediseno-unknown` para conservar el estado anterior. Todo el rediseño se trabaja en esa rama; `main` permanece como está hasta el lanzamiento.
+- Decisiones del dueño:
+  - Se mantiene Cloudflare como hosting. El link público pasará a `https://unknown.pages.dev` mediante un proyecto nuevo de Pages llamado `unknown`; se confirmará en R1 que Cloudflare asigna ese subdominio exacto. El link actual `unknow-9ns.pages.dev` dejará de usarse al cortar.
+  - No se implementa modal ni texto de bienvenida en la primera visita.
+  - Se confirma el crema `#E9DFBD` como único acento de la paleta; el resto de colores se limita a la sección 3 del roadmap.
+- Alcance: solo presentación y cambio de nombre. No se modifican lógica de acceso, visitas, comentarios, base de datos ni el contenido de la hoja publicada.
+- Inventario completo de referencias al nombre anterior, recursos de GitHub/Cloudflare y restos de estética Y2K en `docs/rediseno-inventario.md`. Los documentos históricos de `docs/` no se reescriben; los nombres activos y textos visibles se actualizan en R1–R7.
+- Hallazgos de disponibilidad: el usuario de GitHub `unknown` pertenece a otra persona y `unknown.github.io` no está disponible; `unknown.xyz` ya está registrado; `unknown.pages.dev` no resuelve actualmente; el GitHub Pages antiguo `https://st4rbl33d1ng.github.io/unknown/` sigue activo (200) y debe retirarse o redirigirse en R1/R9.
+- **Fase R0 aceptada**: rama y etiqueta creadas e inventario entregado. Siguiente fase: R1 (renombrado y link público).
+
+## Rediseño unknown — Fase R2 (2026-12-23)
+
+- Se sustituyeron las fuentes Y2K `@fontsource/vt323` y `@fontsource/special-elite` por una única familia monoespaciada autoalojada: **`@fontsource/jetbrains-mono`** (pesos `400` y `700`). Sin otras familias cargadas.
+- Se reescribió `web/src/styles/global.css` con los tokens de diseño de la sección 3 del roadmap:
+  - Paleta estricta: `--bg: #000000`, `--surface: #0a0a0a`, `--border: #1f1f1f`, `--text: #e8e8e8`, `--text-secondary: #8a8a8a`, `--text-muted: #4a4a4a`, `--accent: #e9dfbd`.
+  - Espaciados (`--space-1` a `--space-6`), escala tipográfica (`--text-xs` a `--text-2xl`), bordes (`--edge`) y radios pequeños/cero (`--radius-none: 0`, `--radius-sm: 2px`).
+  - Clase utilitaria `.error-text` en gris (`--text-secondary`) con texto tachado, sin rojo.
+- Se retiraron los artefactos visuales Y2K: fondo de renglones, biseles `.bevel`, hoja perforada/esquina doblada `.sheet`, marquesina (`Marquee.astro` y animación `drift`), odómetro (`Odometer.astro`), filtro `grayscale(1)` en `post.astro` y arte ASCII en `404.astro`. Se actualizó `web/public/favicon.svg` a un ícono terminal mínimo (`u_`) usando solo la paleta R2 y se ajustó `theme-color` a `#000000`.
+- Se añadieron las pruebas automáticas `tests/design-tokens.test.mjs` que validan: única dependencia `@fontsource/jetbrains-mono`, ausencia de colores hex/rgb/hsl fuera de la paleta R2 y ausencia de restos Y2K en `web/src`.
+- No se modificó la lógica de acceso, tokens, visitas, comentarios ni base de datos. Siguiente fase: R3 (componentes: barra lateral, fila de post, modal, campo con prompt `>`, botones de texto, etiquetas y comentario estilo registro de terminal).
+
+## Rediseño unknown — Fase R3 (2026-12-23)
+
+- Se crearon los componentes reutilizables de la estética terminal en `web/src/components/`:
+  - `Sidebar.astro`: barra lateral izquierda con logo `unknown_` (cursor `_` en crema `#E9DFBD`) y navegación (`posts`, `etiquetas`, `buscar`, `rss`, `acerca de`). En móvil (`<= 768px`) pasa a barra superior.
+  - `PostRow.astro` + `VisitBar.astro`: fila densa con título, metadatos tenues (`etiqueta · estado`), barrita de visitas en `#E9DFBD`, contador tabular y fecha; la fila seleccionada se marca con borde izquierdo y texto en crema.
+  - `TerminalModal.astro`: modal centrado con fondo oscurecido (`opacity` sobre `--bg`, sin `rgba()` para mantener el control estricto de paleta), cabecera con título a la izquierda y `[ESC]` a la derecha. En móvil ocupa toda la pantalla.
+  - `TerminalInput.astro`: entrada con prompt `>` en `#E9DFBD` y estado de error en gris tachado (`.error-text`).
+  - `TextButton.astro`: botón/enlace de texto con atajo entre corchetes (`[enter] abrir`).
+  - `TagBadge.astro`: etiqueta plana (`#tag`) con estado activo en crema.
+  - `CommentLog.astro`: comentario estilo registro de terminal (`[fecha] alias: mensaje`).
+- Se añadieron los estilos y reglas responsivas en `web/src/styles/global.css` usando exclusivamente los tokens de R2.
+- Se actualizó `web/src/pages/components.astro` para mostrar el catálogo completo con `app-frame` y barra lateral.
+- No se modificó la lógica de acceso, visitas, comentarios ni base de datos. Siguiente fase: R4 (pantallas reales: index, modal de pregunta, post, buscador, etiquetas, acerca de, 404 y bloqueo por intentos; sin modal de bienvenida por decisión del dueño).
+
+## Rediseño unknown — Fases R4, R5 y R6 (2026-12-23)
+
+### Fase R4 — Pantallas
+
+- **`index.astro` + `web/src/scripts/index.ts`:** layout `app-frame` con `Sidebar`, buscador con prompt `>`, chips de etiquetas generados desde `/api/posts`, lista de filas densas (`post-row`) y sección `#acerca` con enlaces a RSS y `/components/`. No se añade modal de bienvenida por decisión del dueño en R0.
+- **Modal de pregunta y bloqueo:** usa `TerminalModal` con título a la izquierda, `[ESC]` a la derecha y entrada `>`. Los errores (401, red y bloqueo 429 por intentos) se muestran en gris tachado (`.error-text`).
+- **`post.astro` + `web/src/scripts/post.ts`:** columna de lectura de `70ch`, barra de visitas con `#E9DFBD` y contador tabular, comentarios estilo registro de terminal (`[fecha] alias: mensaje` renderizado solo con `textContent`) y formulario con prompt `>` y Turnstile intacto.
+- **`404.astro`:** integrado en `app-frame` con `Sidebar` y mensaje `unknown: comando no encontrado`.
+
+### Fase R5 — Teclado y movimiento
+
+- Atajos en el índice: `j`/`k` (y flechas abajo/arriba) para mover la fila seleccionada, `enter` para abrir la entrada o el modal de llave, `/` para enfocar el buscador y `esc` para cerrar el modal o salir del buscador. Se ignoran dentro de `<input>`/`<textarea>` salvo `esc`.
+- En `post.astro`, `esc` vuelve al índice cuando el foco no está en un campo de texto.
+- Pista de atajos visible en pantalla.
+- Movimiento mínimo: cursor parpadeante `.cursor-blink` en el logo `unknown_` y efecto máquina de escribir en la pregunta del modal; ambos se desactivan con `prefers-reduced-motion: reduce`.
+
+### Fase R6 — Imágenes con dithering
+
+- El bucket privado R2 (`unknown-images`) conserva intacto el archivo original y sigue sirviendo imágenes exclusivamente con sesión válida (`Authorization: Bearer`).
+- En el cliente (`web/src/scripts/post.ts`), tras descargar el blob autenticado, se aplica **dithering Floyd-Steinberg de 1 bit** en `<canvas>` con tinte crema `#E9DFBD` sobre fondo oscuro `#000000` (con `image-rendering: pixelated` y fallback seguro al blob original si el entorno no dispone de `createImageBitmap`/Canvas 2D).
+- No se modificó la lógica de acceso, visitas, comentarios ni base de datos. Siguiente fase: R7 (panel admin).
+
+## Rediseño unknown — Fases R7, R8 y R9 (2026-12-23)
+
+### Fase R7 — Panel admin
+
+- Se rediseñó `api/src/admin.ts` aplicando la paleta exacta de la sección 3 (`#000000`, `#0a0a0a`, `#1f1f1f`, `#e8e8e8`, `#8a8a8a`, `#4a4a4a`, `#e9dfbd`), superficies planas sin biseles ni renglones, foco visible en `#E9DFBD`, títulos y cabecera actualizados (`admin // unknown`, `unknown_ admin`) y copy actualizado (`entrada`/`entradas`).
+- Se conserva la fuente monoespaciada del sistema (`ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace`) para mantener intacta la CSP estricta con nonce (`default-src 'none'; style-src 'nonce-...'`).
+- No se modificó ninguna ruta administrativa, validación de identidad de Cloudflare Access, comprobación de origen, hash PBKDF2 ni operación D1/R2.
+
+### Fase R8 — Móvil y accesibilidad
+
+- En `web/src/styles/global.css` (`<= 768px`), se ampliaron los objetivos táctiles mínimos (`44px` en `.nav-link`, `.text-button`, `.post-row-button`; `36px` en `.tag-badge`), y se añadió `max-height: 100vh; overflow-y: auto` al modal en móvil para evitar cortes en preguntas largas.
+- Se verificó contraste en textos principales (`#E8E8E8` sobre `#000000` ≈ 17:1, `#8A8A8A` ≈ 6.1:1, `#E9DFBD` ≈ 15.8:1) y foco visible en `#E9DFBD`. `#4A4A4A` se reserva únicamente a metadatos secundarios/hints según la paleta de la sección 3.
+
+### Fase R9 — Verificación y pendientes de lanzamiento
+
+- Se comprobaron compilación web, typecheck de API, ESLint, pruebas de tokens/paleta/Y2K (`tests/design-tokens.test.mjs`) y sanitización XSS (`tests/rendering.xss.test.mjs`).
+- Cabeceras de seguridad (`_headers`) y `noindex` (`robots.txt` y `SiteLayout.astro`) siguen activos.
+- Pendientes para publicar en producción: completar las referencias restantes de R1 (`web/public/_headers`, `api/src/index.ts`, `package.json`, `web/package.json`, `api/package.json`), revisión visual manual en escritorio y teléfono físico, prueba de imagen real con dithering, prueba de creación/publicación desde móvil en el admin, despliegue de Workers/Pages y retiro del link antiguo y de la rama `rediseno-unknown`.
+
+### Decisión de alcance del renombrado (2026-12-23)
+
+- Por decisión del dueño, el renombrado a `unknown` aplica **únicamente al link público (`https://unknown.pages.dev`) y a lo que el usuario ve** (interfaz, títulos, favicon, RSS y panel admin).
+- El backend y sus recursos en Cloudflare conservan sus nombres originales (`unknow-api`, `unknow-admin`, `unknow-db`, `unknow-images`), evitando recrear secretos, migraciones o políticas de Access.
+- `api/wrangler.jsonc` y `api/wrangler-admin.jsonc` apuntan a `unknow-db` con `"binding": "DB"` y `unknow-images`; `CORS_ORIGIN` incluye `https://unknown.pages.dev` y `_headers` mantiene `connect-src` hacia `https://unknow-api.aaronigruwu.workers.dev`.

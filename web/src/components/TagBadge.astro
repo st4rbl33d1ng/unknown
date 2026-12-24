@@ -1,0 +1,17 @@
+---
+interface Props {
+  label: string;
+  active?: boolean;
+  href?: string;
+}
+
+const { label, active = false, href } = Astro.props;
+---
+
+{href ? (
+  <a class:list={['tag-badge', { 'is-active': active }]} href={href}>
+    #{label}
+  </a>
+) : (
+  <span class:list={['tag-badge', { 'is-active': active }]}>#{label}</span>
+)}

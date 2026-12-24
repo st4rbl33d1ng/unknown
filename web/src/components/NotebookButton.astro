@@ -7,11 +7,11 @@ const { href, type = 'button' } = Astro.props;
 ---
 
 {href ? (
-  <a class="button bevel" href={href}>
+  <a class="button" href={href}>
     <slot />
   </a>
 ) : (
-  <button class="button bevel" type={type}>
+  <button class="button" type={type}>
     <slot />
   </button>
 )}

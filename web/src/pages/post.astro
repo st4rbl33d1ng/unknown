@@ -1,126 +1,73 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import Sidebar from '../components/Sidebar.astro';
+import TextButton from '../components/TextButton.astro';
 ---
 
-<SiteLayout title="Hoja protegida // unknow">
-  <main class="shell showcase">
-    <a class="ui back-link" href="/">
-      ← volver al índice
-    </a>
-    <p id="post-status" class="eyebrow" role="status" aria-live="polite">
-      Abriendo la hoja…
-    </p>
-    <article id="post-sheet" class="sheet" hidden>
-      <p class="eyebrow">archivo desbloqueado</p>
-      <h1 id="post-title"></h1>
-      <div id="post-content" class="post-body"></div>
-      <div class="post-visits">
-        <span>visitas</span>
-        <span
-          id="view-count"
-          class="odometer"
-          role="img"
-          aria-label="Visitas: 0"
-        >
-          <span aria-hidden="true">0</span>
-          <span aria-hidden="true">0</span>
-          <span aria-hidden="true">0</span>
-          <span aria-hidden="true">0</span>
-          <span aria-hidden="true">0</span>
-        </span>
+<SiteLayout title="entrada // unknown">
+  <div class="app-frame">
+    <Sidebar active="posts" />
+    <main class="app-main showcase">
+      <div class="post-topbar">
+        <TextButton shortcut="esc" href="/">
+          volver al índice
+        </TextButton>
       </div>
-      <section
-        id="comments"
-        class="comments"
-        aria-labelledby="comments-title"
-        hidden
-      >
-        <h2 id="comments-title">Comentarios</h2>
-        <p
-          id="comments-status"
-          class="eyebrow"
-          role="status"
-          aria-live="polite"
-        ></p>
-        <div id="comment-list" class="comment-list"></div>
-        <div id="comment-form-slot"></div>
-      </section>
-    </article>
-  </main>
+
+      <p id="post-status" class="status-line" role="status" aria-live="polite">
+        abriendo entrada…
+      </p>
+
+      <article id="post-sheet" class="reading-column" hidden>
+        <header class="reading-header">
+          <p class="eyebrow">entrada desbloqueada</p>
+          <h1 id="post-title"></h1>
+        </header>
+
+        <div id="post-content" class="post-body"></div>
+
+        <div class="post-visits">
+          <span class="eyebrow">visitas</span>
+          <span
+            id="view-count"
+            class="visit-meter"
+            role="img"
+            aria-label="Visitas: 0"
+          >
+            <span class="visit-bar" aria-hidden="true">
+              <span class="visit-bar-fill" style="width: 0%"></span>
+            </span>
+            <span class="visit-count" aria-hidden="true">
+              0
+            </span>
+          </span>
+        </div>
+
+        <section
+          id="comments"
+          class="comments"
+          aria-labelledby="comments-title"
+          hidden
+        >
+          <h2 id="comments-title" class="eyebrow">
+            comentarios
+          </h2>
+          <p
+            id="comments-status"
+            class="status-line"
+            role="status"
+            aria-live="polite"
+          ></p>
+          <div id="comment-list" class="comment-log-list"></div>
+          <div id="comment-form-slot"></div>
+        </section>
+      </article>
+
+      <p class="shortcut-hint" aria-hidden="true">
+        [esc] índice
+      </p>
+    </main>
+  </div>
 </SiteLayout>
 
 <script is:inline src="/scripts/post.js"></script>
-
-<style>
-  .back-link {
-    width: fit-content;
-  }
-  .post-body {
-    overflow-wrap: anywhere;
-  }
-  .post-body :global(img) {
-    max-width: 100%;
-    filter: grayscale(1);
-  }
-  .post-body :global(a) {
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.15em;
-  }
-  .post-body :global(pre),
-  .post-body :global(blockquote) {
-    overflow-x: auto;
-    border-left: 2px solid #777;
-    padding-left: var(--space-2);
-  }
-  .post-visits {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    margin-top: var(--space-4);
-    color: var(--muted);
-    font:
-      1.25rem 'VT323',
-      monospace;
-  }
-  .comments {
-    margin-top: var(--space-4);
-    border-top: 1px solid var(--line);
-    padding-top: var(--space-3);
-  }
-  .comment-list {
-    display: grid;
-    gap: var(--space-2);
-  }
-  .comment {
-    border: 1px solid var(--line);
-    padding: var(--space-2);
-    background: rgb(255 255 255 / 3%);
-  }
-  .comment-byline {
-    margin: 0 0 var(--space-1);
-    color: var(--muted);
-    font-family: 'VT323', monospace;
-  }
-  .comment-text {
-    margin: 0;
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-  }
-  .comment-form {
-    display: grid;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
-  }
-  .comment-input {
-    resize: vertical;
-    font: inherit;
-    line-height: 1.5;
-  }
-  .turnstile-widget {
-    min-height: 65px;
-  }
-  .post-body :global(h2),
-  .post-body :global(h3) {
-    margin-top: var(--space-4);
-  }
-</style>

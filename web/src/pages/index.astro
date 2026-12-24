@@ -1,100 +1,119 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import Sidebar from '../components/Sidebar.astro';
+import TerminalModal from '../components/TerminalModal.astro';
+import TerminalInput from '../components/TerminalInput.astro';
+import TextButton from '../components/TextButton.astro';
 ---
 
-<SiteLayout title="unknow // cuaderno privado">
-  <main class="shell showcase">
-    <header class="stack">
-      <p class="eyebrow">archivo personal · acceso protegido</p>
-      <h1>unknow</h1>
-      <p>El índice muestra títulos. Cada hoja guarda su pregunta y su llave.</p>
-    </header>
-    <div
-      class="marquee"
-      role="img"
-      aria-label="Cuaderno privado · solo títulos a la vista"
-    >
-      <span aria-hidden="true">
-        CUADERNO PRIVADO · SOLO TÍTULOS A LA VISTA · ✦ · CUADERNO PRIVADO · SOLO
-        TÍTULOS A LA VISTA · ✦
-      </span>
-    </div>
-    <p id="list-status" class="eyebrow" role="status" aria-live="polite">
-      Abriendo el índice…
-    </p>
-    <label class="field index-search">
-      Buscar en títulos y etiquetas
-      <input
-        id="post-search"
-        type="search"
-        maxlength="100"
-        autocomplete="off"
-        placeholder="Buscar…"
-      />
-    </label>
-    <p id="search-status" class="eyebrow" aria-live="polite"></p>
-    <section
-      id="post-list"
-      class="post-list"
-      aria-label="Publicaciones"
-    ></section>
-    <footer class="site-footer">
-      <span>Las visitas se cuentan sin guardar tu IP.</span>
-      <a id="rss-link" href="#">
-        RSS · solo títulos
-      </a>
-      <a href="/components/">Sistema visual</a>
-    </footer>
-  </main>
+<SiteLayout title="unknown">
+  <div class="app-frame">
+    <Sidebar active="posts" />
+    <main class="app-main showcase">
+      <header class="index-header">
+        <p class="eyebrow">índice · acceso protegido</p>
+        <p
+          id="list-status"
+          class="status-line"
+          role="status"
+          aria-live="polite"
+        >
+          cargando índice…
+        </p>
+      </header>
+
+      <section class="index-controls" aria-label="Buscar y filtrar">
+        <TerminalInput
+          id="post-search"
+          type="search"
+          label="buscar en títulos y etiquetas"
+          placeholder="escribe para filtrar…"
+          maxlength={100}
+        />
+        <div
+          id="tag-filters"
+          class="tag-list"
+          role="group"
+          aria-label="Filtrar por etiqueta"
+          hidden
+        ></div>
+        <p
+          id="search-status"
+          class="eyebrow"
+          role="status"
+          aria-live="polite"
+        ></p>
+      </section>
+
+      <section
+        id="post-list"
+        class="row-list"
+        aria-label="Publicaciones"
+      ></section>
+
+      <p class="shortcut-hint" aria-hidden="true">
+        [j/k] mover · [enter] abrir · [/] buscar · [esc] cerrar
+      </p>
+
+      <section id="acerca" class="about-block" aria-labelledby="acerca-title">
+        <h2 id="acerca-title" class="eyebrow">
+          acerca de
+        </h2>
+        <p class="about-copy">
+          Índice público de títulos y etiquetas. Cada entrada permanece
+          protegida tras su pregunta. Las visitas se cuentan sin guardar tu IP.
+        </p>
+        <div class="button-row">
+          <a id="rss-link" class="text-button" href="#">
+            <span class="text-button-key">[rss]</span>
+            <span>solo títulos</span>
+          </a>
+          <a class="text-button" href="/components/">
+            <span class="text-button-key">[ui]</span>
+            <span>componentes</span>
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="unlock-modal-wrap" hidden>
+    <TerminalModal id="unlock-modal" title="acceso">
+      <p id="modal-question" class="question-copy"></p>
+      <form id="unlock-form" class="stack">
+        <TerminalInput
+          id="unlock-answer"
+          name="answer"
+          type="password"
+          label="respuesta"
+          placeholder="escribe tu respuesta"
+          maxlength={300}
+          required={true}
+        />
+        <p
+          id="unlock-feedback"
+          class="form-feedback error-text"
+          role="status"
+          aria-live="polite"
+          hidden
+        ></p>
+        <div class="button-row">
+          <TextButton shortcut="enter" type="submit">
+            abrir
+          </TextButton>
+          <button
+            id="unlock-cancel"
+            class="text-button"
+            type="button"
+            data-modal-close
+          >
+            <span class="text-button-key">[esc]</span>
+            <span>cancelar</span>
+          </button>
+        </div>
+      </form>
+    </TerminalModal>
+  </div>
 </SiteLayout>
 
 <script is:inline src="/scripts/index.js"></script>
-
-<style>
-  .post-list {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .index-search {
-    max-width: 36rem;
-    margin-bottom: var(--space-2);
-  }
-  .post-title {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--bright);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    text-decoration: underline;
-    text-decoration-color: #777;
-    text-underline-offset: 0.2em;
-  }
-  .post-title:hover,
-  .post-title:focus-visible {
-    text-decoration-color: var(--bright);
-  }
-  .post-question {
-    margin-top: var(--space-2);
-  }
-  .question-copy {
-    color: var(--muted);
-    font-size: 1.1rem;
-  }
-  .form-feedback {
-    min-height: 1.5em;
-    margin: 0;
-    color: var(--muted);
-  }
-  .site-footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-2);
-    border-top: 1px solid var(--line);
-    padding-top: var(--space-2);
-    color: var(--muted);
-    font-size: 0.85rem;
-  }
-</style>

@@ -1,5 +1,5 @@
 {
-  "name": "@unknow/web",
+  "name": "@unknown/web",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,8 +12,7 @@
     "astro": "7.5.2"
   },
   "dependencies": {
-    "@fontsource/special-elite": "^5.3.1",
-    "@fontsource/vt323": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "dompurify": "^3.5.2",
     "marked": "^18.4.2"
   }
