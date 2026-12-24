@@ -4,7 +4,7 @@ import {
   scrambleText,
   subscribeTick,
 } from './motion';
-import { MOTION_CONFIG } from './motion-config';
+import { MOTION_CONFIG, type StarSpec } from './motion-config';
 
 type PublicPost = {
   slug: string;
@@ -20,7 +20,7 @@ const unlockedFlagKey = 'unknow.just-unlocked';
 
 const brandText = document.querySelector<HTMLElement>('#brand-text');
 const bootLine = document.querySelector<HTMLParagraphElement>('#boot-line');
-const status = document.querySelector<HTMLParagraphElement>('#list-status')!;
+const listStatus = document.querySelector<HTMLParagraphElement>('#list-status')!;
 const list = document.querySelector<HTMLElement>('#post-list')!;
 const starField = document.querySelector<HTMLElement>('#star-field');
 const modalWrap = document.querySelector<HTMLElement>('#unlock-modal-wrap')!;
@@ -215,25 +215,106 @@ function initLogoMotion(): void {
   }, MOTION_CONFIG.logo.glitchIntervalMs);
 }
 
+const BRAILLE_BITS = [
+  [0x01, 0x08],
+  [0x02, 0x10],
+  [0x04, 0x20],
+  [0x40, 0x80],
+] as const;
+
+function pointInPoly(x: number, y: number, pts: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i]!;
+    const [xj, yj] = pts[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-9) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function distToSeg(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  const t = lenSq ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq)) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function renderBrailleStar(spec: StarSpec): string {
+  const R = spec.radius;
+  const r = R * 0.41;
+  const pad = 2;
+  const size = Math.ceil((R + pad) * 2);
+  const cx = size / 2;
+  const cy = size / 2;
+  const baseAngle = (-Math.PI / 2) + (spec.tiltDeg * Math.PI) / 180;
+  const pts: [number, number][] = [];
+  for (let i = 0; i < 10; i += 1) {
+    const angle = baseAngle + (i * Math.PI) / 5;
+    const rad = i % 2 === 0 ? R : r;
+    pts.push([cx + Math.cos(angle) * rad, cy + Math.sin(angle) * rad]);
+  }
+
+  const cols = Math.ceil(size / 2);
+  const rows = Math.ceil(size / 4);
+  const lines: string[] = [];
+
+  for (let row = 0; row < rows; row += 1) {
+    let line = '';
+    for (let col = 0; col < cols; col += 1) {
+      let mask = 0;
+      for (let py = 0; py < 4; py += 1) {
+        for (let px = 0; px < 2; px += 1) {
+          const x = col * 2 + px;
+          const y = row * 4 + py;
+          let d = Infinity;
+          for (let k = 0; k < pts.length; k += 1) {
+            const [ax, ay] = pts[k]!;
+            const [bx, by] = pts[(k + 1) % pts.length]!;
+            d = Math.min(d, distToSeg(x, y, ax, ay, bx, by));
+          }
+          let on = false;
+          if (spec.style === 'filled') {
+            const inside = pointInPoly(x, y, pts);
+            on = d <= 0.7 || (inside && (x + y) % 2 === 0);
+          } else if (spec.style === 'double') {
+            on = d <= 1.9 && (d <= 0.55 || d >= 1.35);
+          } else {
+            on = d <= 0.7;
+          }
+          if (on) mask |= BRAILLE_BITS[py]![px]!;
+        }
+      }
+      line += String.fromCharCode(0x2800 + mask);
+    }
+    lines.push(line);
+  }
+  return lines.join('\n');
+}
+
 function initStars(): void {
   if (!starField || !MOTION_CONFIG.stars.enabled) return;
-  const count = Math.min(
-    5,
-    MOTION_CONFIG.stars.count,
-    MOTION_CONFIG.stars.positions.length,
-  );
-  const stars: { el: HTMLSpanElement; xPct: number; yPct: number; periodMs: number; phase: number }[] = [];
+  const specs = MOTION_CONFIG.stars.constellation;
+  const stars: { el: HTMLPreElement; spec: StarSpec }[] = [];
   starField.replaceChildren();
 
-  for (let i = 0; i < count; i += 1) {
-    const pos = MOTION_CONFIG.stars.positions[i]!;
-    const el = document.createElement('span');
-    el.className = 'ascii-star';
-    el.textContent = MOTION_CONFIG.stars.glyphs[i % MOTION_CONFIG.stars.glyphs.length]!;
-    el.style.left = `${pos.xPct}%`;
-    el.style.top = `${pos.yPct}%`;
+  for (const spec of specs) {
+    const el = document.createElement('pre');
+    el.className = 'ascii-star is-dim';
+    el.textContent = renderBrailleStar(spec);
+    el.style.left = `calc(50% + ${spec.xRem}rem)`;
+    el.style.top = `${spec.yRem}rem`;
     starField.append(el);
-    stars.push({ el, ...pos });
+    stars.push({ el, spec });
   }
 
   if (isReducedMotion()) return;
@@ -241,17 +322,19 @@ function initStars(): void {
   let driftStep = 0;
   let lastDrift = performance.now();
   subscribeTick((now) => {
-    const glyphs = MOTION_CONFIG.stars.glyphs;
     for (const s of stars) {
-      const idx = Math.floor((now / s.periodMs) * glyphs.length + s.phase) % glyphs.length;
-      s.el.textContent = glyphs[idx]!;
+      if (s.el.classList.contains('is-lit')) continue;
+      const phase = ((now / s.spec.periodMs) + s.spec.phase * 0.23) % 1;
+      const mid = phase > 0.35 && phase < 0.65;
+      s.el.classList.toggle('is-mid', mid);
+      s.el.classList.toggle('is-dim', !mid);
     }
     if (now - lastDrift >= MOTION_CONFIG.stars.driftIntervalMs) {
       lastDrift = now;
       driftStep = (driftStep + 1) % 3;
       const offset = driftStep === 1 ? '1ch' : driftStep === 2 ? '-1ch' : '0px';
       if (stars[0]) stars[0].el.style.marginLeft = offset;
-      if (stars[2]) stars[2].el.style.marginTop = offset;
+      if (stars[3]) stars[3].el.style.marginTop = offset;
     }
   });
 
@@ -269,6 +352,7 @@ function initStars(): void {
     document.addEventListener('pointermove', (event) => {
       if (document.hidden) return;
       const rect = starField.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
       const nx = (event.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
       const ny = (event.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
       let closestIdx = -1;
@@ -278,8 +362,8 @@ function initStars(): void {
         const px = Math.round(nx * 4);
         const py = Math.round(ny * 4);
         s.el.style.transform = `translate(${px}px, ${py}px)`;
-        const sx = rect.left + (rect.width * s.xPct) / 100;
-        const sy = rect.top + (rect.height * s.yPct) / 100;
+        const sx = centerX + s.spec.xRem * 16;
+        const sy = rect.top + s.spec.yRem * 16;
         const d = Math.hypot(event.clientX - sx, event.clientY - sy);
         if (d < closestDist) {
           closestDist = d;
@@ -568,8 +652,8 @@ if (bootActive && bootLine) {
 
 if (!apiBase) {
   finishBoot();
-  status.textContent = 'api no configurada para este entorno';
-  status.hidden = false;
+  listStatus.textContent = 'api no configurada para este entorno';
+  listStatus.hidden = false;
 } else {
   const headers = new Headers();
   const token = savedToken();
@@ -586,18 +670,18 @@ if (!apiBase) {
         window.setTimeout(finishBoot, 700);
       }
       if (!posts.length) {
-        status.textContent = 'el índice todavía está vacío';
-        status.hidden = false;
+        listStatus.textContent = 'el índice todavía está vacío';
+        listStatus.hidden = false;
       } else {
-        status.hidden = true;
-        status.textContent = '';
+        listStatus.hidden = true;
+        listStatus.textContent = '';
       }
       renderPosts();
     })
     .catch(() => {
       finishBoot();
-      status.textContent = 'no se pudo conectar con la api';
-      status.classList.add('error-text');
-      status.hidden = false;
+      listStatus.textContent = 'no se pudo conectar con la api';
+      listStatus.classList.add('error-text');
+      listStatus.hidden = false;
     });
 }

@@ -752,7 +752,7 @@ button:focus-visible {
 
 .star-field {
   position: relative;
-  min-height: 14rem;
+  min-height: 26rem;
   width: 100%;
   overflow: hidden;
   user-select: none;
@@ -761,10 +761,21 @@ button:focus-visible {
 
 .ascii-star {
   position: absolute;
+  margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-size: 0.72rem;
+  line-height: 1.05;
+  letter-spacing: 0;
   color: var(--text-muted);
-  line-height: 1;
+  white-space: pre;
+}
+
+.ascii-star.is-dim {
+  color: var(--text-muted);
+}
+
+.ascii-star.is-mid {
+  color: var(--text-secondary);
 }
 
 .ascii-star.is-lit {
