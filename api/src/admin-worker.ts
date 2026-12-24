@@ -38,6 +38,11 @@ export default {
   ): Promise<Response> {
     const pathname = new URL(request.url).pathname;
     try {
+      if (pathname === '/') {
+        return secureResponse(
+          Response.redirect(new URL('/admin', request.url), 302),
+        );
+      }
       if (
         pathname !== '/admin' &&
         pathname !== '/api/admin' &&
