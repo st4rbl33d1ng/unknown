@@ -1,58 +1,29 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import Sidebar from '../components/Sidebar.astro';
 import TerminalModal from '../components/TerminalModal.astro';
 import TerminalInput from '../components/TerminalInput.astro';
 import TextButton from '../components/TextButton.astro';
 ---
 
 <SiteLayout title="unknown">
-  <div class="app-frame">
-    <Sidebar active="posts" />
-    <main class="app-main showcase">
-      <header class="index-header">
-        <p class="eyebrow">índice · acceso protegido</p>
-        <p
-          id="list-status"
-          class="status-line"
-          role="status"
-          aria-live="polite"
-        >
-          cargando índice…
-        </p>
-      </header>
+  <main class="shell showcase">
+    <header class="index-header">
+      <h1>unknown</h1>
+      <p
+        id="list-status"
+        class="status-line"
+        role="status"
+        aria-live="polite"
+        hidden
+      ></p>
+    </header>
 
-      <section class="index-controls" aria-label="Buscar y filtrar">
-        <TerminalInput
-          id="post-search"
-          type="search"
-          label="buscar en títulos y etiquetas"
-          placeholder="escribe para filtrar…"
-          maxlength={100}
-        />
-        <div
-          id="tag-filters"
-          class="tag-list"
-          role="group"
-          aria-label="Filtrar por etiqueta"
-          hidden
-        ></div>
-        <p
-          id="search-status"
-          class="eyebrow"
-          role="status"
-          aria-live="polite"
-        ></p>
-      </section>
-
-      <section
-        id="post-list"
-        class="row-list"
-        aria-label="Publicaciones"
-      ></section>
-
-    </main>
-  </div>
+    <section
+      id="post-list"
+      class="row-list"
+      aria-label="Publicaciones"
+    ></section>
+  </main>
 
   <div id="unlock-modal-wrap" hidden>
     <TerminalModal id="unlock-modal" title="acceso">

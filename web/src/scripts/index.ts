@@ -9,9 +9,6 @@ type PublicPost = {
 const storageKey = 'unknow.access-token';
 const status = document.querySelector<HTMLParagraphElement>('#list-status')!;
 const list = document.querySelector<HTMLElement>('#post-list')!;
-const search = document.querySelector<HTMLInputElement>('#post-search')!;
-const searchStatus = document.querySelector<HTMLElement>('#search-status')!;
-const tagFilters = document.querySelector<HTMLElement>('#tag-filters')!;
 const modalWrap = document.querySelector<HTMLElement>('#unlock-modal-wrap')!;
 const modalTitle = document.querySelector<HTMLElement>(
   '#unlock-modal .modal-title',
@@ -36,10 +33,8 @@ const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 const apiBase = configuredApi || (localHost ? 'http://127.0.0.1:8787' : '');
 const basePath = '';
 
-let allPosts: PublicPost[] = [];
 let visiblePosts: PublicPost[] = [];
 let selectedIndex = 0;
-let activeTag = '';
 let activeModalPost: PublicPost | null = null;
 let typewriterTimer: number | undefined;
 let lastFocusedElement: HTMLElement | null = null;
@@ -166,51 +161,6 @@ async function unlock(
   }
 }
 
-function renderTagFilters(): void {
-  const tags = [
-    ...new Set(allPosts.flatMap((post) => post.tags.map((t) => t.trim()))),
-  ]
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b, 'es'));
-
-  if (!tags.length) {
-    tagFilters.hidden = true;
-    tagFilters.replaceChildren();
-    return;
-  }
-
-  tagFilters.hidden = false;
-  const allBtn = document.createElement('button');
-  allBtn.type = 'button';
-  allBtn.className = activeTag ? 'tag-badge' : 'tag-badge is-active';
-  allBtn.textContent = '#todas';
-  allBtn.setAttribute('aria-pressed', String(!activeTag));
-  allBtn.addEventListener('click', () => {
-    activeTag = '';
-    selectedIndex = 0;
-    renderTagFilters();
-    renderFilteredPosts();
-  });
-
-  const buttons = tags.map((tag) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    const isActive = activeTag === tag;
-    button.className = isActive ? 'tag-badge is-active' : 'tag-badge';
-    button.textContent = `#${tag}`;
-    button.setAttribute('aria-pressed', String(isActive));
-    button.addEventListener('click', () => {
-      activeTag = isActive ? '' : tag;
-      selectedIndex = 0;
-      renderTagFilters();
-      renderFilteredPosts();
-    });
-    return button;
-  });
-
-  tagFilters.replaceChildren(allBtn, ...buttons);
-}
-
 function updateSelection(): void {
   const rows = [...list.querySelectorAll<HTMLElement>('.post-row')];
   rows.forEach((row, index) => {
@@ -269,27 +219,9 @@ function renderPostRow(post: PublicPost, index: number): HTMLElement {
   return article;
 }
 
-function renderFilteredPosts(): void {
-  const query = search.value.trim().toLocaleLowerCase();
-  visiblePosts = allPosts.filter((post) => {
-    const matchesTag = !activeTag || post.tags.includes(activeTag);
-    const matchesQuery =
-      !query ||
-      `${post.title} ${post.tags.join(' ')}`
-        .toLocaleLowerCase()
-        .includes(query);
-    return matchesTag && matchesQuery;
-  });
-
+function renderPosts(): void {
   if (selectedIndex >= visiblePosts.length) selectedIndex = 0;
-
   list.replaceChildren(...visiblePosts.map(renderPostRow));
-
-  if (query || activeTag) {
-    searchStatus.textContent = `${visiblePosts.length} resultado${visiblePosts.length === 1 ? '' : 's'}.`;
-  } else {
-    searchStatus.textContent = '';
-  }
 }
 
 closeButtons.forEach((button) => {
@@ -318,19 +250,9 @@ document.addEventListener('keydown', (event) => {
       closeUnlockModal();
       return;
     }
-    if (document.activeElement === search) {
-      search.blur();
-      return;
-    }
   }
 
   if (!modalWrap.hidden || inInput || event.ctrlKey || event.metaKey) return;
-
-  if (event.key === '/') {
-    event.preventDefault();
-    search.focus();
-    return;
-  }
 
   if (!visiblePosts.length) return;
 
@@ -351,11 +273,8 @@ document.addEventListener('keydown', (event) => {
 
 if (!apiBase) {
   status.textContent = 'api no configurada para este entorno';
+  status.hidden = false;
 } else {
-  search.addEventListener('input', () => {
-    selectedIndex = 0;
-    renderFilteredPosts();
-  });
   const headers = new Headers();
   const token = savedToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
@@ -365,15 +284,19 @@ if (!apiBase) {
       return response.json() as Promise<{ posts: PublicPost[] }>;
     })
     .then(({ posts }) => {
-      allPosts = posts;
-      status.textContent = posts.length
-        ? `${posts.length} entrada${posts.length === 1 ? '' : 's'} en el índice`
-        : 'el índice todavía está vacío';
-      renderTagFilters();
-      renderFilteredPosts();
+      visiblePosts = posts;
+      if (!posts.length) {
+        status.textContent = 'el índice todavía está vacío';
+        status.hidden = false;
+      } else {
+        status.hidden = true;
+        status.textContent = '';
+      }
+      renderPosts();
     })
     .catch(() => {
       status.textContent = 'no se pudo conectar con la api';
       status.classList.add('error-text');
+      status.hidden = false;
     });
 }

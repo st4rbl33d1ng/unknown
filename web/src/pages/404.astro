@@ -1,21 +1,17 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import Sidebar from '../components/Sidebar.astro';
 import TextButton from '../components/TextButton.astro';
 ---
 
 <SiteLayout title="404 // unknown">
-  <div class="app-frame">
-    <Sidebar active="posts" />
-    <main class="app-main showcase">
-      <article class="reading-column stack">
-        <p class="eyebrow">error 404</p>
-        <h1>unknown: comando no encontrado</h1>
-        <p class="status-line">La ruta solicitada no existe en este índice.</p>
-        <TextButton shortcut="enter" href="/">
-          volver al índice
-        </TextButton>
-      </article>
-    </main>
-  </div>
+  <main class="shell showcase">
+    <article class="reading-column stack">
+      <p class="eyebrow">error 404</p>
+      <h1>unknown: comando no encontrado</h1>
+      <p class="status-line">La ruta solicitada no existe en este índice.</p>
+      <TextButton shortcut="enter" href="/">
+        volver al índice
+      </TextButton>
+    </article>
+  </main>
 </SiteLayout>

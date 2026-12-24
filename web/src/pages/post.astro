@@ -1,14 +1,11 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import Sidebar from '../components/Sidebar.astro';
 import TextButton from '../components/TextButton.astro';
 ---
 
 <SiteLayout title="entrada // unknown">
-  <div class="app-frame">
-    <Sidebar active="posts" />
-    <main class="app-main showcase">
-      <div class="post-topbar">
+  <main class="shell showcase">
+    <div class="post-topbar">
         <TextButton shortcut="esc" href="/">
           volver al índice
         </TextButton>
@@ -62,9 +59,7 @@ import TextButton from '../components/TextButton.astro';
           <div id="comment-form-slot"></div>
         </section>
       </article>
-
-    </main>
-  </div>
+  </main>
 </SiteLayout>
 
 <script is:inline src="/scripts/post.js"></script>
