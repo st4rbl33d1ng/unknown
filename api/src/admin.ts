@@ -58,11 +58,141 @@ function pageHtml(email: string, nonce: string): string {
   });
 
   return `<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#000000"><title>admin // unknown</title>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>admin // unknown</title>
 <style nonce="${nonce}">
-:root{color-scheme:dark;--bg:#000000;--surface:#0a0a0a;--border:#1f1f1f;--text:#e8e8e8;--muted:#8a8a8a;--dim:#4a4a4a;--accent:#e9dfbd;--space:.75rem;font:15px ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;background:var(--bg);color:var(--text)}*{box-sizing:border-box}body{margin:0;min-width:320px;background:var(--bg);color:var(--text);line-height:1.6}button,input,textarea,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:0;padding:.65rem .75rem;min-height:44px}button{cursor:pointer;background:var(--surface)}button:hover{border-color:var(--dim);color:var(--accent)}button:disabled{opacity:.5;cursor:wait}input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:1px solid var(--accent);outline-offset:2px}textarea{min-height:18rem;resize:vertical;line-height:1.65}.shell{width:min(100% - 2rem,100rem);margin:auto;padding:1.5rem 0}.top{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;border-bottom:1px solid var(--border);padding-bottom:1rem}.top h1{font-size:1.35rem;margin:.2rem 0 0;font-weight:700}.cursor{color:var(--accent)}.muted,.status{color:var(--muted)}.dim{color:var(--dim)}nav{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0;border-bottom:1px solid var(--border);padding-bottom:.75rem}.navbtn{background:transparent;border-color:transparent;color:var(--muted);padding:.5rem .75rem;min-height:40px}.navbtn:hover{color:var(--text);border-color:var(--border)}.navbtn[aria-current=true]{color:var(--accent);border-color:var(--accent);background:var(--surface)}.panel{display:none;border:1px solid var(--border);background:var(--surface);padding:1.25rem}.panel.active{display:block}.panel h2{margin:0 0 1rem;font-size:1rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.layout{display:grid;grid-template-columns:minmax(15rem,1fr) minmax(0,2.2fr);gap:1.25rem}.stack{display:grid;gap:.85rem}.row{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}.field{display:grid;gap:.35rem;color:var(--muted);font-size:.85rem}.grow{flex:1 1 15rem}.wide{width:100%}.list{display:grid;gap:.5rem;align-content:start;max-height:70vh;overflow:auto}.item{padding:.75rem;border:1px solid var(--border);text-align:left;width:100%;background:var(--bg);color:var(--text)}.item[aria-current=true]{border-left:2px solid var(--accent);border-color:var(--border);border-left-color:var(--accent);color:var(--accent);background:var(--surface)}.check{display:flex;gap:.5rem;align-items:center;min-height:44px;color:var(--muted);font-size:.85rem}.check input{width:1.15rem;height:1.15rem;min-height:auto}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:.7rem .6rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--border);font-size:.875rem}th{color:var(--dim);font-weight:700;text-transform:uppercase;font-size:.75rem;letter-spacing:.06em}.comment-cell{white-space:pre-wrap;overflow-wrap:anywhere}.small{font-size:.8rem}.hidden{display:none!important}.note{min-height:1.5rem;margin:.5rem 0;color:var(--accent);font-size:.85rem}.preview-box{border:1px solid var(--border);background:var(--bg);padding:1rem;min-height:6rem;max-width:70ch;color:var(--text)}@media(max-width:760px){.layout{grid-template-columns:1fr}.list{max-height:18rem}.shell{width:min(100% - 1rem,100rem);padding:1rem 0}.panel{padding:.9rem}.top{align-items:flex-start;flex-direction:column}nav{gap:.35rem}table{min-width:38rem}.row>button{flex:1 1 auto}}
-</style></head><body><main class="shell"><header class="top"><div><p class="dim small">panel privado</p><h1>unknown<span class="cursor" aria-hidden="true">_</span> admin</h1></div><p class="muted small">${safeEmail}</p></header>
-<nav aria-label="Secciones">${[
+:root{
+  color-scheme:dark;
+  --bg:#000000;
+  --surface:#0a0a0a;
+  --surface-2:#111111;
+  --border:#1f1f1f;
+  --border-strong:#333333;
+  --text:#e8e8e8;
+  --muted:#8a8a8a;
+  --dim:#555555;
+  --accent:#e9dfbd;
+  --danger:#d97777;
+  font:14px ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+  background:var(--bg);
+  color:var(--text);
+}
+*{box-sizing:border-box}
+body{margin:0;min-width:320px;background:var(--bg);color:var(--text);line-height:1.55}
+button,input,textarea,select{
+  font:inherit;
+  color:var(--text);
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:2px;
+  padding:.55rem .75rem;
+  min-height:40px;
+  transition:border-color .15s,color .15s,background .15s;
+}
+button{cursor:pointer;background:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:.4rem;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--border-strong);color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+textarea{min-height:20rem;resize:vertical;line-height:1.65;width:100%}
+.btn-primary{border-color:var(--accent);color:var(--accent);background:var(--surface-2);font-weight:700}
+.btn-primary:hover:not(:disabled){background:var(--accent);color:var(--bg)}
+.btn-danger{color:var(--muted);border-color:var(--border)}
+.btn-danger:hover:not(:disabled){border-color:var(--danger);color:var(--danger)}
+.btn-sm{min-height:32px;padding:.3rem .6rem;font-size:.8rem}
+.shell{width:min(100% - 2rem,92rem);margin:auto;padding:1.25rem 0 2.5rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:1px solid var(--border);padding-bottom:1rem}
+.top-brand{display:flex;align-items:baseline;gap:.75rem}
+.top h1{font-size:1.25rem;margin:0;font-weight:700;letter-spacing:.02em}
+.cursor{color:var(--accent)}
+.muted{color:var(--muted)}
+.dim{color:var(--dim)}
+.small{font-size:.8rem}
+nav{display:flex;gap:.4rem;flex-wrap:wrap;margin:1rem 0 .75rem;border-bottom:1px solid var(--border);padding-bottom:.75rem}
+.navbtn{background:transparent;border-color:transparent;color:var(--muted);padding:.45rem .8rem;min-height:38px}
+.navbtn:hover{color:var(--text);border-color:var(--border)}
+.navbtn[aria-current="true"]{color:var(--accent);border-color:var(--accent);background:var(--surface)}
+.note{min-height:1.5rem;margin:0 0 .75rem;padding:0;color:var(--accent);font-size:.85rem}
+.note.is-error{color:var(--danger)}
+.panel{display:none}
+.panel.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(17rem,22rem) minmax(0,1fr);gap:1.25rem;align-items:start}
+.card{border:1px solid var(--border);background:var(--surface);padding:1.15rem}
+.stack{display:grid;gap:1rem}
+.stack-sm{display:grid;gap:.6rem}
+.row{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+.row-between{display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap}
+.field{display:grid;gap:.35rem;color:var(--muted);font-size:.82rem}
+.field-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.grow{flex:1 1 14rem}
+.list{display:grid;gap:.45rem;align-content:start;max-height:70vh;overflow:auto}
+.post-item{
+  display:grid;
+  gap:.3rem;
+  padding:.75rem;
+  border:1px solid var(--border);
+  text-align:left;
+  width:100%;
+  background:var(--bg);
+  color:var(--text);
+  justify-content:stretch;
+  align-items:start;
+  white-space:normal;
+}
+.post-item:hover{border-color:var(--border-strong);background:var(--surface-2)}
+.post-item[aria-current="true"]{border-color:var(--border-strong);border-left:2px solid var(--accent);background:var(--surface-2)}
+.post-item-title{font-weight:700;font-size:.9rem;color:var(--text);overflow-wrap:anywhere}
+.post-item[aria-current="true"] .post-item-title{color:var(--accent)}
+.post-item-meta{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;font-size:.75rem;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;padding:.1rem .45rem;border:1px solid var(--border);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.badge-pub{border-color:var(--accent);color:var(--accent)}
+.badge-hid{border-color:var(--border-strong);color:var(--text)}
+.editor-head{padding-bottom:.85rem;border-bottom:1px solid var(--border)}
+.editor-section{border:1px solid var(--border);background:var(--bg);padding:1rem;display:grid;gap:.85rem}
+.section-title{margin:0;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.tab-group{display:inline-flex;border:1px solid var(--border)}
+.tab-btn{border:0;border-right:1px solid var(--border);min-height:32px;padding:.25rem .7rem;font-size:.8rem;background:var(--bg);color:var(--muted);border-radius:0}
+.tab-btn:last-child{border-right:0}
+.tab-btn[aria-selected="true"]{background:var(--surface-2);color:var(--accent)}
+.preview-box{border:1px solid var(--border);background:var(--bg);padding:1rem;min-height:20rem;max-width:75ch;color:var(--text);overflow:auto}
+.tag-pills{display:flex;flex-wrap:wrap;gap:.45rem}
+.tag-pill{min-height:32px;padding:.25rem .65rem;font-size:.8rem;border:1px solid var(--border);background:var(--surface);color:var(--muted)}
+.tag-pill[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--surface-2)}
+.inline-box{border:1px dashed var(--border-strong);background:var(--surface);padding:.85rem;display:grid;gap:.65rem}
+.check{display:flex;gap:.55rem;align-items:center;min-height:36px;color:var(--text);font-size:.85rem;cursor:pointer}
+.check input{width:1.05rem;height:1.05rem;min-height:auto;padding:0;accent-color:var(--accent)}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:.75rem .65rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--border);font-size:.85rem}
+th{color:var(--muted);font-weight:700;text-transform:uppercase;font-size:.73rem;letter-spacing:.06em}
+.comment-cell{white-space:pre-wrap;overflow-wrap:anywhere;max-width:34rem}
+.empty{padding:1.5rem;text-align:center;color:var(--muted);border:1px dashed var(--border);font-size:.85rem}
+.hidden{display:none!important}
+@media(max-width:860px){
+  .layout{grid-template-columns:1fr}
+  .list{max-height:16rem}
+  .shell{width:min(100% - 1rem,92rem);padding:.9rem 0 2rem}
+  .card{padding:.85rem}
+  .top{align-items:flex-start;flex-direction:column}
+  table{min-width:36rem}
+}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="top">
+    <div class="top-brand">
+      <h1>unknown<span class="cursor" aria-hidden="true">_</span></h1>
+      <span class="badge">admin</span>
+    </div>
+    <p class="muted small">${safeEmail}</p>
+  </header>
+
+  <nav aria-label="Secciones">${[
     'posts:Publicaciones',
     'keys:Llaves',
     'tags:Etiquetas',
@@ -75,38 +205,718 @@ function pageHtml(email: string, nonce: string): string {
       return `<button class="navbtn" data-page="${id}" aria-current="${index === 0}">${label}</button>`;
     })
     .join('')}</nav>
-<p id="notice" class="note" role="status" aria-live="polite"></p>
-<section id="page-posts" class="panel active"><div class="row"><h2>Publicaciones</h2><button id="new-post">Nueva entrada</button><button id="refresh-posts">Actualizar lista</button></div><div class="layout"><div id="post-list" class="list" aria-label="Publicaciones guardadas"></div><form id="post-form" class="stack"><input type="hidden" name="id"><div class="row"><label class="field grow">Título<input name="title" maxlength="160" required></label><label class="field grow">Slug<input name="slug" maxlength="180" pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" required></label></div><label class="field">Contenido Markdown<textarea name="content" maxlength="100000"></textarea></label><label class="field">Vista previa<div id="preview" class="preview-box" aria-live="polite"></div></label><div class="row"><label class="field grow">Llave<select name="keyId"><option value="">Sin asignar</option></select></label><label class="field grow">Etiquetas<select name="tagIds" multiple size="4" aria-label="Etiquetas"></select></label></div><div class="row"><label class="field">Estado<select name="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></label><label class="check"><input name="hidden" type="checkbox"> Oculto del índice</label></div><div class="row"><button type="button" id="save-draft">Guardar borrador</button><button type="button" id="publish-post">Publicar cambios</button><button type="button" id="delete-post">Borrar entrada</button></div><p id="autosave" class="muted small">Autoguardado activo para borradores.</p></form></div></section>
-<section id="page-keys" class="panel"><h2>Llaves</h2><div class="layout"><div id="key-list" class="list"></div><form id="key-form" class="stack"><input type="hidden" name="id"><label class="field">Pregunta pública<input name="question" maxlength="300" required></label><label class="field">Respuesta secreta<input name="answer" maxlength="300" type="password" autocomplete="new-password"></label><label class="field">Nota interna<input name="internalNote" maxlength="500"></label><p class="muted small">La respuesta solo se guarda como hash con sal. Déjala vacía al editar para conservarla.</p><div class="row"><button type="submit">Guardar llave</button><button type="button" id="delete-key">Borrar llave</button></div></form></div></section>
-<section id="page-tags" class="panel"><h2>Etiquetas</h2><form id="tag-form" class="row"><label class="field grow">Nombre<input name="name" maxlength="50" required></label><button type="submit">Crear etiqueta</button></form><div id="tag-list" class="list"></div></section>
-<section id="page-comments" class="panel"><h2>Moderación de comentarios</h2><div id="comment-table" class="tablewrap"></div></section>
-<section id="page-stats" class="panel"><h2>Visitas por entrada</h2><div id="stats-table" class="tablewrap"></div></section>
-<section id="page-images" class="panel"><h2>Imágenes privadas</h2><p class="muted">JPG, PNG o WebP; máximo 8 MB antes de comprimir. El archivo se reduce a WebP en este dispositivo y se guarda privado en R2.</p><form id="image-form" class="stack"><label class="field">Entrada<select name="postId" required></select></label><label class="field">Archivo<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></label><label class="field">Texto alternativo<input name="altText" maxlength="300" required></label><button type="submit">Comprimir y subir</button></form><div id="image-list" class="list"></div></section>
-</main><script nonce="${nonce}">
-const api='/api/admin';const note=document.querySelector('#notice');let posts=[],keys=[],tags=[],images=[];let selectedPost=null,saveTimer=0,isSaving=false;
-const formData=f=>Object.fromEntries(new FormData(f).entries());const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function request(path,options={}){const headers=new Headers({'X-Admin-Request':'1',...(options.headers||{})});if(!(options.body instanceof FormData))headers.set('Content-Type','application/json');const response=await fetch(api+path,{...options,headers});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'No se pudo completar la acción.');return data}
-function message(text){note.textContent=text;clearTimeout(message.timer);message.timer=setTimeout(()=>note.textContent='',5000)}
-function safePreview(markdown){return escapeHtml(markdown).replace(/^### (.*)$/gm,'<h3>$1</h3>').replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/^# (.*)$/gm,'<h1>$1</h1>').replace(/\\*\\*(.+?)\\*\\*/g,'<strong>$1</strong>').replace(/\\*(.+?)\\*/g,'<em>$1</em>').replace(/\\n/g,'<br>')}
-function blankPost(){selectedPost=null;const f=document.querySelector('#post-form');f.reset();f.elements.id.value='';document.querySelector('#preview').innerHTML='';document.querySelector('#delete-post').disabled=true}
-function renderPosts(){const root=document.querySelector('#post-list');root.replaceChildren(...posts.map(p=>{const b=document.createElement('button');b.className='item';b.type='button';b.setAttribute('aria-current',String(selectedPost===p.id));b.textContent=(p.status==='published'?'● ':'○ ')+p.title+' · '+p.slug;b.onclick=()=>editPost(p.id);return b}));const select=document.querySelector('#post-form [name=keyId]');const chosen=select.value;select.innerHTML='<option value="">Sin asignar</option>'+keys.map(k=>'<option value="'+escapeHtml(k.id)+'">'+escapeHtml(k.question)+'</option>').join('');select.value=chosen;const tagSelect=document.querySelector('#post-form [name=tagIds]');const chosenTags=[...tagSelect.selectedOptions].map(o=>o.value);tagSelect.innerHTML=tags.map(t=>'<option value="'+escapeHtml(t.id)+'">'+escapeHtml(t.name)+'</option>').join('');for(const o of tagSelect.options)o.selected=chosenTags.includes(o.value);const postSelect=document.querySelector('#image-form [name=postId]');postSelect.innerHTML=posts.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.title)+'</option>').join('')}
-function editPost(id){const p=posts.find(x=>x.id===id);if(!p)return;selectedPost=id;const f=document.querySelector('#post-form');for(const k of ['id','slug','title','content','status'])f.elements[k].value=p[k]??'';f.elements.hidden.checked=!!p.hidden;f.elements.keyId.value=p.keyId||'';for(const o of f.elements.tagIds.options)o.selected=p.tagIds.includes(o.value);document.querySelector('#preview').innerHTML=safePreview(p.content);document.querySelector('#delete-post').disabled=false;renderPosts()}
-async function savePost(status){const f=document.querySelector('#post-form'),d=formData(f);if(!d.title.trim()||!d.slug.trim())return;if(isSaving)return;isSaving=true;try{const payload={...d,status,hidden:f.elements.hidden.checked,keyId:d.keyId||null,tagIds:[...f.elements.tagIds.selectedOptions].map(o=>o.value)};const data=d.id?await request('/posts/'+encodeURIComponent(d.id),{method:'PUT',body:JSON.stringify(payload)}):await request('/posts',{method:'POST',body:JSON.stringify(payload)});selectedPost=data.post.id;await refresh();editPost(selectedPost);if(status==='draft')document.querySelector('#autosave').textContent='Borrador guardado automáticamente.';message(status==='published'?'Publicación guardada.':'Borrador guardado.')}catch(e){message(e.message)}finally{isSaving=false}}
-function scheduleSave(){document.querySelector('#preview').innerHTML=safePreview(document.querySelector('#post-form').elements.content.value);const f=document.querySelector('#post-form');if(f.elements.status.value!=='draft'||!f.elements.title.value.trim()||!f.elements.slug.value.trim())return;clearTimeout(saveTimer);document.querySelector('#autosave').textContent='Cambios pendientes de autoguardado…';saveTimer=setTimeout(()=>{document.querySelector('#autosave').textContent='Guardando borrador…';void savePost('draft')},1000)}
-async function refresh(){const [p,k,t,c,i,s]=await Promise.all([request('/posts'),request('/keys'),request('/tags'),request('/comments'),request('/images'),request('/stats')]);posts=p.posts;keys=k.keys;tags=t.tags;images=i.images;renderPosts();renderKeys();renderTags();renderComments(c.comments);renderImages();renderStats(s.posts)}
-function renderKeys(){const root=document.querySelector('#key-list');root.replaceChildren(...keys.map(k=>{const b=document.createElement('button');b.type='button';b.className='item';b.textContent=k.question+' · '+k.postCount+' hojas';b.onclick=()=>{const f=document.querySelector('#key-form');f.elements.id.value=k.id;f.elements.question.value=k.question;f.elements.answer.value='';f.elements.internalNote.value=k.internalNote||'';document.querySelector('#delete-key').disabled=false};return b}))}
-function renderTags(){const root=document.querySelector('#tag-list');root.replaceChildren(...tags.map(t=>{const row=document.createElement('div');row.className='row item';const name=document.createElement('span');name.className='grow';name.textContent=t.name;const rename=document.createElement('button');rename.textContent='Renombrar';rename.onclick=()=>{row.replaceChildren();const field=document.createElement('label');field.className='field grow';field.textContent='Nuevo nombre de etiqueta';const input=document.createElement('input');input.value=t.name;input.maxLength=50;input.required=true;field.append(input);const save=document.createElement('button');save.textContent='Guardar';save.onclick=async()=>{try{await request('/tags/'+encodeURIComponent(t.id),{method:'PUT',body:JSON.stringify({name:input.value})});await refresh();message('Etiqueta actualizada.')}catch(e){message(e.message)}};const cancel=document.createElement('button');cancel.textContent='Cancelar';cancel.onclick=renderTags;row.append(field,save,cancel);input.focus()};const del=document.createElement('button');del.textContent='Borrar';del.onclick=async()=>{if(confirm('¿Borrar esta etiqueta?'))try{await request('/tags/'+encodeURIComponent(t.id),{method:'DELETE'});await refresh()}catch(e){message(e.message)}};row.append(name,rename,del);return row}))}
-function renderComments(rows){const root=document.querySelector('#comment-table');root.innerHTML='<table><thead><tr><th>Hoja / fecha</th><th>Alias</th><th>Comentario</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+rows.map(c=>'<tr><td>'+escapeHtml(c.postTitle)+'<br><span class="muted small">'+escapeHtml(c.createdAt)+'</span></td><td>'+escapeHtml(c.alias||'anónimo')+'</td><td class="comment-cell">'+escapeHtml(c.body)+'</td><td>'+escapeHtml(c.status)+'</td><td><button data-comment="'+escapeHtml(c.id)+'" data-action="'+(c.status==='visible'?'hide':'show')+'">'+(c.status==='visible'?'Ocultar':'Mostrar')+'</button> <button data-comment="'+escapeHtml(c.id)+'" data-action="delete">Borrar</button></td></tr>').join('')+'</tbody></table>';root.querySelectorAll('button').forEach(b=>b.onclick=async()=>{try{await request('/comments/'+b.dataset.comment,{method:b.dataset.action==='delete'?'DELETE':'PATCH',body:b.dataset.action==='delete'?undefined:JSON.stringify({status:b.dataset.action==='hide'?'hidden':'visible'})});await refresh();message('Moderación actualizada.')}catch(e){message(e.message)}})}
-function renderStats(rows){document.querySelector('#stats-table').innerHTML='<table><thead><tr><th>Hoja</th><th>Estado</th><th>Visitas</th><th>Comentarios</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+escapeHtml(p.title)+'</td><td>'+escapeHtml(p.status)+'</td><td>'+p.views+'</td><td>'+p.comments+'</td></tr>').join('')+'</tbody></table>'}
-function renderImages(){const root=document.querySelector('#image-list');root.replaceChildren(...images.map(i=>{const row=document.createElement('div');row.className='row item';const label=document.createElement('span');label.className='grow';label.textContent=i.postTitle+' · '+i.altText;const copy=document.createElement('button');copy.textContent='Copiar Markdown';copy.onclick=async()=>{try{const alt=i.altText.replace(/[\\\]]/g,'\\$&');await navigator.clipboard.writeText('!['+alt+'](/api/images/'+i.id+')');message('Enlace Markdown privado copiado.')}catch{message('No se pudo copiar el enlace.')}};const del=document.createElement('button');del.textContent='Borrar imagen';del.onclick=async()=>{try{await request('/images/'+i.id,{method:'DELETE'});await refresh();message('Imagen borrada.')}catch(e){message(e.message)}};row.append(label,copy,del);return row}))}
-async function compressImage(file){if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>8_000_000)throw new Error('Elige un JPG, PNG o WebP de hasta 8 MB.');const bitmap=await createImageBitmap(file);try{if(bitmap.width<1||bitmap.height<1||bitmap.width>12000||bitmap.height>12000)throw new Error('Las dimensiones de la imagen no son válidas.');const scale=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const context=canvas.getContext('2d');if(!context)throw new Error('Este navegador no puede comprimir la imagen.');context.drawImage(bitmap,0,0,canvas.width,canvas.height);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.82));if(!blob||blob.size>4_000_000)throw new Error('La imagen comprimida supera 4 MB.');return new File([blob],'image.webp',{type:'image/webp'})}finally{bitmap.close()}}
-document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.navbtn').forEach(x=>x.setAttribute('aria-current',String(x===b)));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='page-'+b.dataset.page))});
-document.querySelector('#new-post').onclick=blankPost;document.querySelector('#refresh-posts').onclick=()=>void refresh();document.querySelector('#post-form').addEventListener('input',scheduleSave);document.querySelector('#save-draft').onclick=()=>void savePost('draft');document.querySelector('#publish-post').onclick=()=>void savePost('published');document.querySelector('#delete-post').onclick=async()=>{const id=document.querySelector('#post-form').elements.id.value;if(id&&confirm('¿Borrar esta hoja y sus comentarios?'))try{await request('/posts/'+id,{method:'DELETE'});blankPost();await refresh();message('Hoja borrada.')}catch(e){message(e.message)} };document.querySelector('#delete-key').disabled=true;document.querySelector('#delete-key').onclick=async()=>{const id=document.querySelector('#key-form').elements.id.value;if(id&&confirm('¿Borrar esta llave y sus asignaciones?'))try{await request('/keys/'+id,{method:'DELETE'});document.querySelector('#key-form').reset();await refresh()}catch(e){message(e.message)}};
-document.querySelector('#key-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,d=formData(f);try{if(d.id)await request('/keys/'+d.id,{method:'PUT',body:JSON.stringify({question:d.question,answer:d.answer,internalNote:d.internalNote})});else await request('/keys',{method:'POST',body:JSON.stringify(d)});f.reset();f.elements.id.value='';document.querySelector('#delete-key').disabled=true;await refresh();message('Llave guardada.')}catch(err){message(err.message)}};
-document.querySelector('#tag-form').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget;const name=new FormData(form).get('name');try{await request('/tags',{method:'POST',body:JSON.stringify({name})});form.reset();await refresh()}catch(err){message(err.message)}};
-document.querySelector('#image-form').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type=submit]');button.disabled=true;try{const file=form.elements.file.files?.[0];if(!file)throw new Error('Elige una imagen.');const compressed=await compressImage(file);const data=new FormData();data.set('postId',form.elements.postId.value);data.set('altText',form.elements.altText.value);data.set('file',compressed,'image.webp');await request('/images/upload',{method:'POST',body:data});form.reset();await refresh();message('Imagen comprimida y guardada en R2. Copia su Markdown para insertarla en la hoja.')}catch(err){message(err.message)}finally{button.disabled=false}};
-blankPost();void refresh().catch(e=>message(e.message));
-</script></body></html>`;
+
+  <p id="notice" class="note" role="status" aria-live="polite"></p>
+
+  <section id="page-posts" class="panel active">
+    <div class="layout">
+      <aside class="card stack-sm">
+        <div class="row">
+          <button id="new-post" class="btn-primary grow" type="button">+ Nueva entrada</button>
+          <button id="refresh-posts" type="button" title="Actualizar lista">↻</button>
+        </div>
+        <input id="post-filter" type="search" placeholder="Filtrar entradas…" aria-label="Filtrar entradas">
+        <div id="post-list" class="list" aria-label="Publicaciones guardadas"></div>
+      </aside>
+
+      <form id="post-form" class="card stack">
+        <input type="hidden" name="id">
+        <input type="hidden" name="status" value="draft">
+
+        <div class="row-between editor-head">
+          <div class="row">
+            <strong id="editor-mode">Nueva entrada</strong>
+            <span id="editor-status-badge" class="badge">Borrador</span>
+            <span id="autosave" class="muted small"></span>
+          </div>
+          <div class="row">
+            <button type="button" id="save-draft">Guardar borrador</button>
+            <button type="button" id="publish-post" class="btn-primary">Publicar</button>
+            <button type="button" id="delete-post" class="btn-danger">Borrar</button>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <p class="section-title">1. Título y dirección</p>
+          <div class="row">
+            <label class="field grow">
+              Título
+              <input name="title" maxlength="160" placeholder="Ej. Notas de archivo" required>
+            </label>
+            <label class="field grow">
+              <span class="field-head">
+                <span>Slug (URL)</span>
+                <button type="button" id="gen-slug" class="btn-sm">Slug secreto</button>
+              </span>
+              <input name="slug" maxlength="180" pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" placeholder="notas-de-archivo" required>
+            </label>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <div class="row-between">
+            <p class="section-title">2. Contenido (Markdown)</p>
+            <div class="tab-group" role="tablist" aria-label="Modo de edición">
+              <button type="button" class="tab-btn" data-tab="write" aria-selected="true">Escribir</button>
+              <button type="button" class="tab-btn" data-tab="preview" aria-selected="false">Vista previa</button>
+            </div>
+          </div>
+          <div id="write-pane">
+            <textarea name="content" maxlength="100000" placeholder="Escribe aquí en Markdown…"></textarea>
+          </div>
+          <div id="preview-pane" class="hidden">
+            <div id="preview" class="preview-box" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <p class="section-title">3. Llave de acceso y organización</p>
+          <div class="field">
+            <span class="field-head">
+              <span>Llave (obligatoria para publicar)</span>
+              <button type="button" id="toggle-quick-key" class="btn-sm">+ Crear llave aquí</button>
+            </span>
+            <select name="keyId">
+              <option value="">Sin asignar</option>
+            </select>
+          </div>
+
+          <div id="quick-key-box" class="inline-box hidden">
+            <p class="section-title">Nueva llave rápida</p>
+            <div class="row">
+              <label class="field grow">Pregunta pública<input id="qk-question" maxlength="300" placeholder="¿Cuál es la palabra clave?"></label>
+              <label class="field grow">Respuesta secreta<input id="qk-answer" maxlength="300" type="password" autocomplete="new-password"></label>
+            </div>
+            <div class="row">
+              <button type="button" id="qk-save" class="btn-primary btn-sm">Crear y asignar</button>
+              <button type="button" id="qk-cancel" class="btn-sm">Cancelar</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span>Etiquetas</span>
+            <div id="post-tag-pills" class="tag-pills"></div>
+          </div>
+
+          <label class="check">
+            <input name="hidden" type="checkbox">
+            <span>Oculto del índice público (requiere slug de al menos 32 caracteres)</span>
+          </label>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="page-keys" class="panel">
+    <div class="layout">
+      <aside class="card stack-sm">
+        <button id="new-key" class="btn-primary" type="button">+ Nueva llave</button>
+        <div id="key-list" class="list"></div>
+      </aside>
+      <form id="key-form" class="card stack">
+        <input type="hidden" name="id">
+        <div class="row-between editor-head">
+          <strong id="key-mode">Nueva llave</strong>
+          <button type="button" id="delete-key" class="btn-danger">Borrar llave</button>
+        </div>
+        <label class="field">Pregunta pública<input name="question" maxlength="300" required></label>
+        <label class="field">Respuesta secreta<input name="answer" maxlength="300" type="password" autocomplete="new-password"></label>
+        <label class="field">Nota interna (solo tú la ves)<input name="internalNote" maxlength="500"></label>
+        <p class="muted small">La respuesta se guarda como hash con sal. Déjala vacía al editar si quieres conservar la actual.</p>
+        <div class="row"><button type="submit" class="btn-primary">Guardar llave</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="page-tags" class="panel">
+    <div class="card stack">
+      <form id="tag-form" class="row">
+        <label class="field grow">Nueva etiqueta<input name="name" maxlength="50" placeholder="Ej. bitácora" required></label>
+        <button type="submit" class="btn-primary">Crear etiqueta</button>
+      </form>
+      <div id="tag-list" class="stack-sm"></div>
+    </div>
+  </section>
+
+  <section id="page-comments" class="panel">
+    <div class="card stack">
+      <p class="section-title">Moderación de comentarios</p>
+      <div id="comment-table" class="tablewrap"></div>
+    </div>
+  </section>
+
+  <section id="page-stats" class="panel">
+    <div class="card stack">
+      <p class="section-title">Visitas por entrada</p>
+      <div id="stats-table" class="tablewrap"></div>
+    </div>
+  </section>
+
+  <section id="page-images" class="panel">
+    <div class="layout">
+      <form id="image-form" class="card stack">
+        <p class="section-title">Subir imagen privada</p>
+        <p class="muted small">JPG, PNG o WebP (máx. 8 MB). Se comprime a WebP en tu dispositivo y se guarda privada en R2.</p>
+        <label class="field">Entrada<select name="postId" required></select></label>
+        <label class="field">Archivo<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+        <label class="field">Texto alternativo<input name="altText" maxlength="300" required></label>
+        <button type="submit" class="btn-primary">Comprimir y subir</button>
+      </form>
+      <div class="card stack">
+        <p class="section-title">Imágenes guardadas</p>
+        <div id="image-list" class="list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script nonce="${nonce}">
+const api='/api/admin';
+const note=document.querySelector('#notice');
+let posts=[],keys=[],tags=[],images=[];
+let selectedPost=null,selectedTags=new Set(),slugTouched=false,saveTimer=0,isSaving=false;
+
+const formData=f=>Object.fromEntries(new FormData(f).entries());
+const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slugify=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,180);
+const randomSlug=()=>{const bytes=new Uint8Array(18);crypto.getRandomValues(bytes);return [...bytes].map(b=>b.toString(16).padStart(2,'0')).join('')};
+
+async function request(path,options={}){
+  const headers=new Headers({'X-Admin-Request':'1',...(options.headers||{})});
+  if(!(options.body instanceof FormData))headers.set('Content-Type','application/json');
+  const response=await fetch(api+path,{...options,headers});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'No se pudo completar la acción.');
+  return data;
+}
+
+function message(text,isError=false){
+  note.textContent=text;
+  note.classList.toggle('is-error',isError);
+  clearTimeout(message.timer);
+  message.timer=setTimeout(()=>{note.textContent='';note.classList.remove('is-error')},5000);
+}
+
+function safePreview(markdown){
+  return escapeHtml(markdown)
+    .replace(/^### (.*)$/gm,'<h3>$1</h3>')
+    .replace(/^## (.*)$/gm,'<h2>$1</h2>')
+    .replace(/^# (.*)$/gm,'<h1>$1</h1>')
+    .replace(/\\*\\*(.+?)\\*\\*/g,'<strong>$1</strong>')
+    .replace(/\\*(.+?)\\*/g,'<em>$1</em>')
+    .replace(/\\n/g,'<br>');
+}
+
+function updateStatusBadge(status){
+  const badge=document.querySelector('#editor-status-badge');
+  const pub=status==='published';
+  badge.textContent=pub?'Publicado':'Borrador';
+  badge.className=pub?'badge badge-pub':'badge';
+}
+
+function renderTagPills(){
+  const root=document.querySelector('#post-tag-pills');
+  if(!tags.length){
+    root.innerHTML='<span class="muted small">Aún no hay etiquetas. Créalas en la pestaña Etiquetas.</span>';
+    return;
+  }
+  root.replaceChildren(...tags.map(t=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='tag-pill';
+    const active=selectedTags.has(t.id);
+    b.setAttribute('aria-pressed',String(active));
+    b.textContent='#'+t.name;
+    b.onclick=()=>{
+      if(selectedTags.has(t.id))selectedTags.delete(t.id);
+      else selectedTags.add(t.id);
+      renderTagPills();
+      scheduleSave();
+    };
+    return b;
+  }));
+}
+
+function blankPost(){
+  selectedPost=null;
+  slugTouched=false;
+  selectedTags=new Set();
+  const f=document.querySelector('#post-form');
+  f.reset();
+  f.elements.id.value='';
+  f.elements.status.value='draft';
+  document.querySelector('#editor-mode').textContent='Nueva entrada';
+  document.querySelector('#autosave').textContent='Borrador nuevo';
+  updateStatusBadge('draft');
+  document.querySelector('#preview').innerHTML='';
+  document.querySelector('#delete-post').disabled=true;
+  renderTagPills();
+  renderPosts();
+}
+
+function renderPosts(){
+  const root=document.querySelector('#post-list');
+  const filter=document.querySelector('#post-filter').value.trim().toLowerCase();
+  const filtered=posts.filter(p=>!filter||(p.title+' '+p.slug).toLowerCase().includes(filter));
+  if(!filtered.length){
+    const empty=document.createElement('div');
+    empty.className='empty';
+    empty.textContent=posts.length?'Sin coincidencias.':'Todavía no hay publicaciones.';
+    root.replaceChildren(empty);
+  }else{
+    root.replaceChildren(...filtered.map(p=>{
+      const b=document.createElement('button');
+      b.className='post-item';
+      b.type='button';
+      b.setAttribute('aria-current',String(selectedPost===p.id));
+      const title=document.createElement('span');
+      title.className='post-item-title';
+      title.textContent=p.title;
+      const meta=document.createElement('span');
+      meta.className='post-item-meta';
+      const st=document.createElement('span');
+      st.className=p.status==='published'?'badge badge-pub':'badge';
+      st.textContent=p.status==='published'?'Publicado':'Borrador';
+      meta.append(st);
+      if(p.hidden){
+        const hid=document.createElement('span');
+        hid.className='badge badge-hid';
+        hid.textContent='Oculto';
+        meta.append(hid);
+      }
+      const slug=document.createElement('span');
+      slug.textContent=p.slug;
+      meta.append(slug);
+      b.append(title,meta);
+      b.onclick=()=>editPost(p.id);
+      return b;
+    }));
+  }
+
+  const select=document.querySelector('#post-form [name=keyId]');
+  const chosen=select.value;
+  select.innerHTML='<option value="">Sin asignar</option>'+keys.map(k=>'<option value="'+escapeHtml(k.id)+'">'+escapeHtml(k.question)+'</option>').join('');
+  select.value=chosen;
+
+  const postSelect=document.querySelector('#image-form [name=postId]');
+  postSelect.innerHTML=posts.length
+    ? posts.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.title)+'</option>').join('')
+    : '<option value="">Crea primero una entrada</option>';
+}
+
+function editPost(id){
+  const p=posts.find(x=>x.id===id);
+  if(!p)return;
+  selectedPost=id;
+  slugTouched=true;
+  selectedTags=new Set(p.tagIds||[]);
+  const f=document.querySelector('#post-form');
+  for(const k of ['id','slug','title','content','status'])f.elements[k].value=p[k]??'';
+  f.elements.hidden.checked=!!p.hidden;
+  f.elements.keyId.value=p.keyId||'';
+  document.querySelector('#editor-mode').textContent='Editando entrada';
+  document.querySelector('#autosave').textContent=p.status==='draft'?'Autoguardado activo':'';
+  updateStatusBadge(p.status);
+  document.querySelector('#preview').innerHTML=safePreview(p.content);
+  document.querySelector('#delete-post').disabled=false;
+  renderTagPills();
+  renderPosts();
+}
+
+async function savePost(status,isAuto=false){
+  const f=document.querySelector('#post-form'),d=formData(f);
+  if(!d.title.trim()){
+    if(!isAuto)message('Escribe un título para la entrada.',true);
+    return;
+  }
+  if(!d.slug.trim()){
+    if(!isAuto)message('Escribe un slug válido para la URL.',true);
+    return;
+  }
+  if(status==='published'&&!d.keyId){
+    message('Asigna o crea una llave de acceso antes de publicar.',true);
+    return;
+  }
+  if(f.elements.hidden.checked&&d.slug.trim().length<32){
+    if(!isAuto)message('Las entradas ocultas necesitan un slug de al menos 32 caracteres (usa "Slug secreto").',true);
+    return;
+  }
+  if(isSaving)return;
+  isSaving=true;
+  try{
+    const payload={...d,status,hidden:f.elements.hidden.checked,keyId:d.keyId||null,tagIds:[...selectedTags]};
+    const data=d.id
+      ? await request('/posts/'+encodeURIComponent(d.id),{method:'PUT',body:JSON.stringify(payload)})
+      : await request('/posts',{method:'POST',body:JSON.stringify(payload)});
+    selectedPost=data.post.id;
+    await refresh();
+    editPost(selectedPost);
+    if(isAuto){
+      document.querySelector('#autosave').textContent='Borrador autoguardado';
+    }else{
+      message(status==='published'?'Entrada publicada.':'Borrador guardado.');
+    }
+  }catch(e){
+    message(e.message,true);
+  }finally{
+    isSaving=false;
+  }
+}
+
+function scheduleSave(){
+  const f=document.querySelector('#post-form');
+  document.querySelector('#preview').innerHTML=safePreview(f.elements.content.value);
+  if(f.elements.status.value!=='draft'||!f.elements.title.value.trim()||!f.elements.slug.value.trim())return;
+  clearTimeout(saveTimer);
+  document.querySelector('#autosave').textContent='Cambios sin guardar…';
+  saveTimer=setTimeout(()=>{
+    document.querySelector('#autosave').textContent='Guardando…';
+    void savePost('draft',true);
+  },1000);
+}
+
+async function refresh(){
+  const [p,k,t,c,i,s]=await Promise.all([
+    request('/posts'),request('/keys'),request('/tags'),
+    request('/comments'),request('/images'),request('/stats')
+  ]);
+  posts=p.posts;keys=k.keys;tags=t.tags;images=i.images;
+  renderPosts();renderTagPills();renderKeys();renderTags();
+  renderComments(c.comments);renderImages();renderStats(s.posts);
+}
+
+function blankKey(){
+  const f=document.querySelector('#key-form');
+  f.reset();
+  f.elements.id.value='';
+  document.querySelector('#key-mode').textContent='Nueva llave';
+  document.querySelector('#delete-key').disabled=true;
+}
+
+function renderKeys(){
+  const root=document.querySelector('#key-list');
+  if(!keys.length){
+    const empty=document.createElement('div');
+    empty.className='empty';
+    empty.textContent='No hay llaves todavía.';
+    root.replaceChildren(empty);
+    return;
+  }
+  root.replaceChildren(...keys.map(k=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='post-item';
+    const q=document.createElement('span');
+    q.className='post-item-title';
+    q.textContent=k.question;
+    const m=document.createElement('span');
+    m.className='post-item-meta';
+    m.textContent=k.postCount+' hoja'+(k.postCount===1?'':'s');
+    b.append(q,m);
+    b.onclick=()=>{
+      const f=document.querySelector('#key-form');
+      f.elements.id.value=k.id;
+      f.elements.question.value=k.question;
+      f.elements.answer.value='';
+      f.elements.internalNote.value=k.internalNote||'';
+      document.querySelector('#key-mode').textContent='Editando llave';
+      document.querySelector('#delete-key').disabled=false;
+    };
+    return b;
+  }));
+}
+
+function renderTags(){
+  const root=document.querySelector('#tag-list');
+  if(!tags.length){
+    const empty=document.createElement('div');
+    empty.className='empty';
+    empty.textContent='No hay etiquetas todavía.';
+    root.replaceChildren(empty);
+    return;
+  }
+  root.replaceChildren(...tags.map(t=>{
+    const row=document.createElement('div');
+    row.className='row-between editor-section';
+    const name=document.createElement('strong');
+    name.textContent='#'+t.name;
+    const actions=document.createElement('div');
+    actions.className='row';
+    const rename=document.createElement('button');
+    rename.type='button';
+    rename.className='btn-sm';
+    rename.textContent='Renombrar';
+    rename.onclick=()=>{
+      row.replaceChildren();
+      const input=document.createElement('input');
+      input.className='grow';
+      input.value=t.name;
+      input.maxLength=50;
+      input.required=true;
+      const save=document.createElement('button');
+      save.type='button';
+      save.className='btn-primary btn-sm';
+      save.textContent='Guardar';
+      save.onclick=async()=>{
+        try{
+          await request('/tags/'+encodeURIComponent(t.id),{method:'PUT',body:JSON.stringify({name:input.value})});
+          await refresh();
+          message('Etiqueta actualizada.');
+        }catch(e){message(e.message,true)}
+      };
+      const cancel=document.createElement('button');
+      cancel.type='button';
+      cancel.className='btn-sm';
+      cancel.textContent='Cancelar';
+      cancel.onclick=renderTags;
+      row.append(input,save,cancel);
+      input.focus();
+    };
+    const del=document.createElement('button');
+    del.type='button';
+    del.className='btn-danger btn-sm';
+    del.textContent='Borrar';
+    del.onclick=async()=>{
+      if(confirm('¿Borrar esta etiqueta?'))try{
+        await request('/tags/'+encodeURIComponent(t.id),{method:'DELETE'});
+        await refresh();
+        message('Etiqueta borrada.');
+      }catch(e){message(e.message,true)}
+    };
+    actions.append(rename,del);
+    row.append(name,actions);
+    return row;
+  }));
+}
+
+function renderComments(rows){
+  const root=document.querySelector('#comment-table');
+  if(!rows.length){
+    root.innerHTML='<div class="empty">No hay comentarios para moderar.</div>';
+    return;
+  }
+  root.innerHTML='<table><thead><tr><th>Hoja / fecha</th><th>Alias</th><th>Comentario</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>'+
+    rows.map(c=>'<tr><td>'+escapeHtml(c.postTitle)+'<br><span class="muted small">'+escapeHtml(c.createdAt)+'</span></td><td>'+escapeHtml(c.alias||'anónimo')+'</td><td class="comment-cell">'+escapeHtml(c.body)+'</td><td><span class="badge">'+escapeHtml(c.status)+'</span></td><td><div class="row"><button type="button" class="btn-sm" data-comment="'+escapeHtml(c.id)+'" data-action="'+(c.status==='visible'?'hide':'show')+'">'+(c.status==='visible'?'Ocultar':'Mostrar')+'</button><button type="button" class="btn-danger btn-sm" data-comment="'+escapeHtml(c.id)+'" data-action="delete">Borrar</button></div></td></tr>').join('')+
+    '</tbody></table>';
+  root.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+    try{
+      await request('/comments/'+b.dataset.comment,{
+        method:b.dataset.action==='delete'?'DELETE':'PATCH',
+        body:b.dataset.action==='delete'?undefined:JSON.stringify({status:b.dataset.action==='hide'?'hidden':'visible'})
+      });
+      await refresh();
+      message('Moderación actualizada.');
+    }catch(e){message(e.message,true)}
+  });
+}
+
+function renderStats(rows){
+  const root=document.querySelector('#stats-table');
+  if(!rows.length){
+    root.innerHTML='<div class="empty">Todavía no hay estadísticas.</div>';
+    return;
+  }
+  root.innerHTML='<table><thead><tr><th>Hoja</th><th>Estado</th><th>Visitas</th><th>Comentarios</th></tr></thead><tbody>'+
+    rows.map(p=>'<tr><td>'+escapeHtml(p.title)+'</td><td><span class="badge '+(p.status==='published'?'badge-pub':'')+'">'+escapeHtml(p.status)+'</span></td><td>'+p.views+'</td><td>'+p.comments+'</td></tr>').join('')+
+    '</tbody></table>';
+}
+
+function renderImages(){
+  const root=document.querySelector('#image-list');
+  if(!images.length){
+    const empty=document.createElement('div');
+    empty.className='empty';
+    empty.textContent='No hay imágenes subidas.';
+    root.replaceChildren(empty);
+    return;
+  }
+  root.replaceChildren(...images.map(i=>{
+    const row=document.createElement('div');
+    row.className='row-between editor-section';
+    const label=document.createElement('div');
+    const title=document.createElement('strong');
+    title.textContent=i.postTitle;
+    const alt=document.createElement('div');
+    alt.className='muted small';
+    alt.textContent=i.altText;
+    label.append(title,alt);
+    const actions=document.createElement('div');
+    actions.className='row';
+    const copy=document.createElement('button');
+    copy.type='button';
+    copy.className='btn-sm';
+    copy.textContent='Copiar Markdown';
+    copy.onclick=async()=>{
+      try{
+        const altEscaped=i.altText.replace(/[\\\\\\]]/g,'\\\\$&');
+        await navigator.clipboard.writeText('!['+altEscaped+'](/api/images/'+i.id+')');
+        message('Enlace Markdown privado copiado.');
+      }catch{message('No se pudo copiar el enlace.',true)}
+    };
+    const del=document.createElement('button');
+    del.type='button';
+    del.className='btn-danger btn-sm';
+    del.textContent='Borrar';
+    del.onclick=async()=>{
+      try{
+        await request('/images/'+i.id,{method:'DELETE'});
+        await refresh();
+        message('Imagen borrada.');
+      }catch(e){message(e.message,true)}
+    };
+    actions.append(copy,del);
+    row.append(label,actions);
+    return row;
+  }));
+}
+
+async function compressImage(file){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>8_000_000)
+    throw new Error('Elige un JPG, PNG o WebP de hasta 8 MB.');
+  const bitmap=await createImageBitmap(file);
+  try{
+    if(bitmap.width<1||bitmap.height<1||bitmap.width>12000||bitmap.height>12000)
+      throw new Error('Las dimensiones de la imagen no son válidas.');
+    const scale=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const context=canvas.getContext('2d');
+    if(!context)throw new Error('Este navegador no puede comprimir la imagen.');
+    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.82));
+    if(!blob||blob.size>4_000_000)throw new Error('La imagen comprimida supera 4 MB.');
+    return new File([blob],'image.webp',{type:'image/webp'});
+  }finally{bitmap.close()}
+}
+
+document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.navbtn').forEach(x=>x.setAttribute('aria-current',String(x===b)));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='page-'+b.dataset.page));
+});
+
+document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>{
+  const tab=b.dataset.tab;
+  document.querySelectorAll('.tab-btn').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+  document.querySelector('#write-pane').classList.toggle('hidden',tab!=='write');
+  document.querySelector('#preview-pane').classList.toggle('hidden',tab!=='preview');
+});
+
+const postForm=document.querySelector('#post-form');
+postForm.elements.title.addEventListener('input',()=>{
+  if(!slugTouched)postForm.elements.slug.value=slugify(postForm.elements.title.value);
+});
+postForm.elements.slug.addEventListener('input',()=>{slugTouched=true});
+postForm.elements.hidden.addEventListener('change',()=>{
+  if(postForm.elements.hidden.checked&&postForm.elements.slug.value.trim().length<32){
+    postForm.elements.slug.value=randomSlug();
+    slugTouched=true;
+    message('Se generó un slug secreto de 36 caracteres.');
+  }
+});
+document.querySelector('#gen-slug').onclick=()=>{
+  postForm.elements.slug.value=randomSlug();
+  slugTouched=true;
+  scheduleSave();
+};
+
+document.querySelector('#post-filter').addEventListener('input',renderPosts);
+document.querySelector('#new-post').onclick=blankPost;
+document.querySelector('#refresh-posts').onclick=()=>void refresh();
+postForm.addEventListener('input',scheduleSave);
+document.querySelector('#save-draft').onclick=()=>void savePost('draft');
+document.querySelector('#publish-post').onclick=()=>void savePost('published');
+document.querySelector('#delete-post').onclick=async()=>{
+  const id=postForm.elements.id.value;
+  if(id&&confirm('¿Borrar esta hoja y sus comentarios?'))try{
+    await request('/posts/'+id,{method:'DELETE'});
+    blankPost();
+    await refresh();
+    message('Hoja borrada.');
+  }catch(e){message(e.message,true)}
+};
+
+const qkBox=document.querySelector('#quick-key-box');
+document.querySelector('#toggle-quick-key').onclick=()=>qkBox.classList.toggle('hidden');
+document.querySelector('#qk-cancel').onclick=()=>{
+  qkBox.classList.add('hidden');
+  document.querySelector('#qk-question').value='';
+  document.querySelector('#qk-answer').value='';
+};
+document.querySelector('#qk-save').onclick=async()=>{
+  const question=document.querySelector('#qk-question').value.trim();
+  const answer=document.querySelector('#qk-answer').value;
+  if(!question||!answer){message('Escribe la pregunta y la respuesta de la llave.',true);return}
+  try{
+    const res=await request('/keys',{method:'POST',body:JSON.stringify({question,answer,internalNote:''})});
+    await refresh();
+    postForm.elements.keyId.value=res.key.id;
+    document.querySelector('#qk-cancel').click();
+    message('Llave creada y asignada.');
+    scheduleSave();
+  }catch(e){message(e.message,true)}
+};
+
+document.querySelector('#new-key').onclick=blankKey;
+document.querySelector('#delete-key').disabled=true;
+document.querySelector('#delete-key').onclick=async()=>{
+  const id=document.querySelector('#key-form').elements.id.value;
+  if(id&&confirm('¿Borrar esta llave y sus asignaciones?'))try{
+    await request('/keys/'+id,{method:'DELETE'});
+    blankKey();
+    await refresh();
+    message('Llave borrada.');
+  }catch(e){message(e.message,true)}
+};
+
+document.querySelector('#key-form').onsubmit=async e=>{
+  e.preventDefault();
+  const f=e.currentTarget,d=formData(f);
+  try{
+    if(d.id)await request('/keys/'+d.id,{method:'PUT',body:JSON.stringify({question:d.question,answer:d.answer,internalNote:d.internalNote})});
+    else await request('/keys',{method:'POST',body:JSON.stringify(d)});
+    blankKey();
+    await refresh();
+    message('Llave guardada.');
+  }catch(err){message(err.message,true)}
+};
+
+document.querySelector('#tag-form').onsubmit=async e=>{
+  e.preventDefault();
+  const form=e.currentTarget;
+  const name=new FormData(form).get('name');
+  try{
+    await request('/tags',{method:'POST',body:JSON.stringify({name})});
+    form.reset();
+    await refresh();
+    message('Etiqueta creada.');
+  }catch(err){message(err.message,true)}
+};
+
+document.querySelector('#image-form').onsubmit=async e=>{
+  e.preventDefault();
+  const form=e.currentTarget,button=form.querySelector('button[type=submit]');
+  button.disabled=true;
+  try{
+    const file=form.elements.file.files?.[0];
+    if(!file)throw new Error('Elige una imagen.');
+    const compressed=await compressImage(file);
+    const data=new FormData();
+    data.set('postId',form.elements.postId.value);
+    data.set('altText',form.elements.altText.value);
+    data.set('file',compressed,'image.webp');
+    await request('/images/upload',{method:'POST',body:data});
+    form.reset();
+    await refresh();
+    message('Imagen comprimida y guardada en R2. Copia su Markdown para insertarla en la hoja.');
+  }catch(err){message(err.message,true)}finally{button.disabled=false}
+};
+
+blankPost();
+void refresh().catch(e=>message(e.message,true));
+</script>
+</body>
+</html>`;
 }
 
 export function createAdminRouter(identityFor: AdminIdentity) {

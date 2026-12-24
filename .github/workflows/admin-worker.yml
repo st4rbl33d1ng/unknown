@@ -1,0 +1,38 @@
+name: Deploy admin Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/src/admin.ts'
+      - 'api/src/admin-worker.ts'
+      - 'api/wrangler-admin.jsonc'
+      - 'api/package.json'
+      - 'package-lock.json'
+      - 'package.json'
+      - '.github/workflows/admin-worker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unknown-admin-worker
+  cancel-in-progress: true
+
+jobs:
+  deploy-admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check:api
+      - name: Deploy admin Worker
+        run: npm run deploy:admin
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
