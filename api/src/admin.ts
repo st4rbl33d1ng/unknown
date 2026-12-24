@@ -314,6 +314,10 @@ th{color:var(--muted);font-weight:700;text-transform:uppercase;font-size:.73rem;
 
           <div class="field">
             <span>Etiquetas</span>
+            <div class="row">
+              <input id="quick-tag-input" class="grow" maxlength="50" placeholder="Escribe una etiqueta (ej. A) y pulsa Enter">
+              <button type="button" id="quick-tag-add" class="btn-sm">+ Agregar</button>
+            </div>
             <div id="post-tag-pills" class="tag-pills"></div>
           </div>
 
@@ -956,6 +960,35 @@ document.querySelector('#inline-img-upload').onclick=async()=>{
     message('Imagen subida e insertada en la publicación.');
   }catch(e){message(e.message,true)}finally{btn.disabled=false}
 };
+
+async function addQuickTag(){
+  const input=document.querySelector('#quick-tag-input');
+  const raw=input.value.trim().replace(/^#+/,'').trim();
+  if(!raw)return;
+  const slug=slugify(raw);
+  if(!slug){message('La etiqueta debe contener letras o números.',true);return}
+  const existing=tags.find(t=>t.name.toLowerCase()===raw.toLowerCase()||t.slug===slug);
+  if(existing){
+    selectedTags.add(existing.id);
+    input.value='';
+    renderTagPills();
+    scheduleSave();
+    return;
+  }
+  try{
+    const res=await request('/tags',{method:'POST',body:JSON.stringify({name:raw})});
+    selectedTags.add(res.tag.id);
+    input.value='';
+    await refresh();
+    message('Etiqueta #'+raw+' creada y asignada.');
+    scheduleSave();
+  }catch(e){message(e.message,true)}
+}
+
+document.querySelector('#quick-tag-add').onclick=()=>void addQuickTag();
+document.querySelector('#quick-tag-input').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();void addQuickTag()}
+});
 
 const qkBox=document.querySelector('#quick-key-box');
 document.querySelector('#toggle-quick-key').onclick=()=>qkBox.classList.toggle('hidden');
