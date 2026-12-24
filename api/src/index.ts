@@ -220,7 +220,7 @@ app.get('/api/rss', async (context) => {
           "'": '&apos;',
         })[character]!,
     );
-  const origin = context.env.PUBLIC_SITE_URL || 'https://unknown.pages.dev';
+  const origin = context.env.PUBLIC_SITE_URL || 'https://unknown-f0b.pages.dev';
   const items = (results.results ?? [])
     .map(
       (post) =>
