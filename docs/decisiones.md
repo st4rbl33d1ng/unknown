@@ -229,3 +229,12 @@
 - Por decisión del dueño, el renombrado a `unknown` aplica **únicamente al link público (`https://unknown.pages.dev`) y a lo que el usuario ve** (interfaz, títulos, favicon, RSS y panel admin).
 - El backend y sus recursos en Cloudflare conservan sus nombres originales (`unknow-api`, `unknow-admin`, `unknow-db`, `unknow-images`), evitando recrear secretos, migraciones o políticas de Access.
 - `api/wrangler.jsonc` y `api/wrangler-admin.jsonc` apuntan a `unknow-db` con `"binding": "DB"` y `unknow-images`; `CORS_ORIGIN` incluye `https://unknown.pages.dev` y `_headers` mantiene `connect-src` hacia `https://unknow-api.aaronigruwu.workers.dev`.
+
+## Animaciones del index — Fases M0–M7 (2026-12-23)
+
+- **Configuración centralizada (`web/src/scripts/motion-config.ts`)**: todos los efectos (`boot`, `logo`, `rows`, `stars`, `unlock`) tienen interruptor individual, tiempos y posiciones configurables a ~10 FPS en un único reloj compartido (`web/src/scripts/motion.ts`) que se pausa cuando `document.hidden` y se desactiva bajo `prefers-reduced-motion: reduce`.
+- **Pendientes resueltos por el dueño**:
+  - **Estrellas ASCII**: 5 estrellas centradas horizontalmente (`xPct` entre `44%` y `56%`) en el espacio vacío bajo la lista, con parpadeo independiente (2.6–5.2 s), desplazamiento mínimo cada 10 s y paralaje + encendido en crema `#E9DFBD` en escritorio.
+  - **Etiquetas en el index**: censuradas en reposo (`#███████` con parpadeo ocasional de un bloque) y reveladas mediante descifrado al pasar el cursor o enfocar la fila con teclado; el `aria-label` del botón conserva la descripción completa para lectores de pantalla.
+- **Arranque y desbloqueo**: secuencia `> conectando...` solo en la primera visita de la sesión (`sessionStorage`), saltable con cualquier tecla o clic; barra `descifrando [▮▮▯▯▯▯]` al enviar la llave y revelado bloque por bloque (máx. 1.5 s) tras desbloquear.
+- **Nota de Fase M0**: no se creó rama ni etiqueta Git porque `git` no está instalado en el `PATH` del entorno actual.

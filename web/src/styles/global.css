@@ -733,6 +733,44 @@ button:focus-visible {
   animation: cursor-blink 1.1s steps(1, end) infinite;
 }
 
+.post-row-prefix {
+  color: var(--accent);
+  display: inline-block;
+  width: 2ch;
+  flex-shrink: 0;
+}
+
+.post-row-lock {
+  color: var(--text-muted);
+}
+
+.post-row:hover .post-row-date,
+.post-row:focus-within .post-row-date,
+.post-row.is-selected .post-row-date {
+  color: var(--accent);
+}
+
+.star-field {
+  position: relative;
+  min-height: 14rem;
+  width: 100%;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+
+.ascii-star {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.ascii-star.is-lit {
+  color: var(--accent);
+}
+
 /* R3: Adaptación móvil */
 @media (max-width: 768px) {
   .app-frame {

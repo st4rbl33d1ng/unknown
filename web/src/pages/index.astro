@@ -8,7 +8,10 @@ import TextButton from '../components/TextButton.astro';
 <SiteLayout title="unknown">
   <main class="shell showcase">
     <header class="index-header">
-      <h1>unknown</h1>
+      <h1 class="site-title" aria-label="unknown">
+        <span id="brand-text" aria-hidden="true">unknown</span><span class="cursor cursor-blink" aria-hidden="true">_</span>
+      </h1>
+      <p id="boot-line" class="eyebrow" aria-live="polite" hidden></p>
       <p
         id="list-status"
         class="status-line"
@@ -23,6 +26,8 @@ import TextButton from '../components/TextButton.astro';
       class="row-list"
       aria-label="Publicaciones"
     ></section>
+
+    <div id="star-field" class="star-field" aria-hidden="true"></div>
   </main>
 
   <div id="unlock-modal-wrap" hidden>

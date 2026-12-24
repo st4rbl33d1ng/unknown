@@ -1,5 +1,7 @@
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
+import { isReducedMotion, subscribeTick } from './motion';
+import { MOTION_CONFIG } from './motion-config';
 
 type ProtectedPost = {
   slug: string;
@@ -241,6 +243,7 @@ async function loadPost(): Promise<void> {
     renderVisitBar(post.viewCount);
     status.hidden = true;
     sheet.hidden = false;
+    revealUnlockedContent(postContent);
     await loadComments(token);
   } catch {
     status.textContent = 'no se pudo conectar con la api';
@@ -474,5 +477,41 @@ document.addEventListener('keydown', (event) => {
     window.location.assign('/');
   }
 });
+
+function revealUnlockedContent(container: HTMLElement): void {
+  let justUnlocked = false;
+  try {
+    justUnlocked = sessionStorage.getItem('unknow.just-unlocked') === '1';
+    sessionStorage.removeItem('unknow.just-unlocked');
+  } catch {
+    justUnlocked = false;
+  }
+  if (!justUnlocked || !MOTION_CONFIG.unlock.enabled || isReducedMotion()) {
+    return;
+  }
+  const blocks = [...container.children].filter(
+    (el): el is HTMLElement => el instanceof HTMLElement,
+  );
+  if (blocks.length <= 1) return;
+  blocks.forEach((b) => {
+    b.hidden = true;
+  });
+  let idx = 0;
+  const start = performance.now();
+  const stop = subscribeTick((now) => {
+    if (now - start >= MOTION_CONFIG.unlock.lineRevealMaxMs) {
+      blocks.forEach((b) => {
+        b.hidden = false;
+      });
+      stop();
+      return;
+    }
+    if (idx < blocks.length) {
+      blocks[idx]!.hidden = false;
+      idx += 1;
+    }
+    if (idx >= blocks.length) stop();
+  });
+}
 
 void loadPost();

@@ -256,9 +256,24 @@ th{color:var(--muted);font-weight:700;text-transform:uppercase;font-size:.73rem;
         <div class="editor-section">
           <div class="row-between">
             <p class="section-title">2. Contenido (Markdown)</p>
-            <div class="tab-group" role="tablist" aria-label="Modo de edición">
-              <button type="button" class="tab-btn" data-tab="write" aria-selected="true">Escribir</button>
-              <button type="button" class="tab-btn" data-tab="preview" aria-selected="false">Vista previa</button>
+            <div class="row">
+              <button type="button" id="toggle-inline-image" class="btn-sm">+ Subir imagen</button>
+              <div class="tab-group" role="tablist" aria-label="Modo de edición">
+                <button type="button" class="tab-btn" data-tab="write" aria-selected="true">Escribir</button>
+                <button type="button" class="tab-btn" data-tab="preview" aria-selected="false">Vista previa</button>
+              </div>
+            </div>
+          </div>
+          <div id="inline-image-box" class="inline-box hidden">
+            <p class="section-title">Insertar imagen en esta entrada</p>
+            <p class="muted small">JPG, PNG o WebP (máx. 8 MB). Se comprime a WebP y se inserta automáticamente en el texto.</p>
+            <div class="row">
+              <label class="field grow">Archivo<input id="inline-img-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+              <label class="field grow">Texto alternativo<input id="inline-img-alt" maxlength="300" placeholder="Descripción (opcional)"></label>
+            </div>
+            <div class="row">
+              <button type="button" id="inline-img-upload" class="btn-primary btn-sm">Subir e insertar</button>
+              <button type="button" id="inline-img-cancel" class="btn-sm">Cancelar</button>
             </div>
           </div>
           <div id="write-pane">
@@ -266,6 +281,10 @@ th{color:var(--muted);font-weight:700;text-transform:uppercase;font-size:.73rem;
           </div>
           <div id="preview-pane" class="hidden">
             <div id="preview" class="preview-box" aria-live="polite"></div>
+          </div>
+          <div id="post-images-wrap" class="stack-sm hidden">
+            <p class="section-title">Imágenes de esta entrada</p>
+            <div id="post-images-list" class="tag-pills"></div>
           </div>
         </div>
 
@@ -399,6 +418,7 @@ function message(text,isError=false){
 
 function safePreview(markdown){
   return escapeHtml(markdown)
+    .replace(/!\\[([^\\]]*)\\]\\((\\/api\\/images\\/[^)]+)\\)/g,'<span class="badge">[imagen: $1]</span>')
     .replace(/^### (.*)$/gm,'<h3>$1</h3>')
     .replace(/^## (.*)$/gm,'<h2>$1</h2>')
     .replace(/^# (.*)$/gm,'<h1>$1</h1>')
@@ -451,6 +471,7 @@ function blankPost(){
   document.querySelector('#preview').innerHTML='';
   document.querySelector('#delete-post').disabled=true;
   renderTagPills();
+  renderPostImages();
   renderPosts();
 }
 
@@ -502,6 +523,53 @@ function renderPosts(){
   postSelect.innerHTML=posts.length
     ? posts.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.title)+'</option>').join('')
     : '<option value="">Crea primero una entrada</option>';
+  renderPostImages();
+}
+
+function insertAtCursor(textarea,snippet){
+  const start=textarea.selectionStart??textarea.value.length;
+  const end=textarea.selectionEnd??textarea.value.length;
+  const before=textarea.value.slice(0,start);
+  const after=textarea.value.slice(end);
+  const prefix=before&&!before.endsWith('\\n')?'\\n':'';
+  const suffix=after&&!after.startsWith('\\n')?'\\n':'';
+  textarea.value=before+prefix+snippet+suffix+after;
+  const pos=before.length+prefix.length+snippet.length;
+  textarea.focus();
+  textarea.setSelectionRange(pos,pos);
+  scheduleSave();
+}
+
+function renderPostImages(){
+  const wrap=document.querySelector('#post-images-wrap');
+  const root=document.querySelector('#post-images-list');
+  const attached=selectedPost?images.filter(i=>i.postId===selectedPost):[];
+  wrap.classList.toggle('hidden',attached.length===0);
+  if(!attached.length){root.replaceChildren();return}
+  root.replaceChildren(...attached.map(i=>{
+    const chip=document.createElement('div');
+    chip.className='row';
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='btn-sm';
+    btn.textContent='Insertar: '+i.altText;
+    btn.onclick=()=>{
+      const altEscaped=i.altText.replace(/[\\\\\\]]/g,'\\\\$&');
+      insertAtCursor(document.querySelector('#post-form').elements.content,'!['+altEscaped+'](/api/images/'+i.id+')');
+      message('Imagen insertada en el texto.');
+    };
+    const del=document.createElement('button');
+    del.type='button';
+    del.className='btn-danger btn-sm';
+    del.textContent='×';
+    del.title='Borrar imagen';
+    del.onclick=async()=>{
+      if(!confirm('¿Borrar esta imagen?'))return;
+      try{await request('/images/'+i.id,{method:'DELETE'});await refresh();message('Imagen borrada.')}catch(e){message(e.message,true)}
+    };
+    chip.append(btn,del);
+    return chip;
+  }));
 }
 
 function editPost(id){
@@ -520,6 +588,7 @@ function editPost(id){
   document.querySelector('#preview').innerHTML=safePreview(p.content);
   document.querySelector('#delete-post').disabled=false;
   renderTagPills();
+  renderPostImages();
   renderPosts();
 }
 
@@ -834,6 +903,58 @@ document.querySelector('#delete-post').onclick=async()=>{
     await refresh();
     message('Hoja borrada.');
   }catch(e){message(e.message,true)}
+};
+
+const inlineImgBox=document.querySelector('#inline-image-box');
+document.querySelector('#toggle-inline-image').onclick=()=>inlineImgBox.classList.toggle('hidden');
+document.querySelector('#inline-img-cancel').onclick=()=>{
+  inlineImgBox.classList.add('hidden');
+  document.querySelector('#inline-img-file').value='';
+  document.querySelector('#inline-img-alt').value='';
+};
+document.querySelector('#inline-img-upload').onclick=async()=>{
+  const btn=document.querySelector('#inline-img-upload');
+  const fileInput=document.querySelector('#inline-img-file');
+  const altInput=document.querySelector('#inline-img-alt');
+  const file=fileInput.files?.[0];
+  if(!file){message('Elige una imagen.',true);return}
+  let postId=postForm.elements.id.value;
+  if(!postId){
+    const title=postForm.elements.title.value.trim();
+    const slug=postForm.elements.slug.value.trim()||slugify(title);
+    if(!title||!slug){message('Escribe un título antes de subir una imagen.',true);return}
+    postForm.elements.slug.value=slug;
+    btn.disabled=true;
+    try{
+      const created=await request('/posts',{method:'POST',body:JSON.stringify({
+        title,
+        slug,
+        content:postForm.elements.content.value,
+        status:'draft',
+        hidden:postForm.elements.hidden.checked,
+        keyId:postForm.elements.keyId.value||null,
+        tagIds:[...selectedTags],
+      })});
+      postId=created.post.id;
+      postForm.elements.id.value=postId;
+      selectedPost=postId;
+    }catch(e){btn.disabled=false;message(e.message,true);return}
+  }
+  btn.disabled=true;
+  try{
+    const altText=altInput.value.trim()||file.name.replace(/\\.[^.]+$/,'').slice(0,300)||'imagen';
+    const compressed=await compressImage(file);
+    const data=new FormData();
+    data.set('postId',postId);
+    data.set('altText',altText);
+    data.set('file',compressed,'image.webp');
+    const res=await request('/images/upload',{method:'POST',body:data});
+    const altEscaped=altText.replace(/[\\\\\\]]/g,'\\\\$&');
+    insertAtCursor(postForm.elements.content,'!['+altEscaped+'](/api/images/'+res.image.id+')');
+    await savePost(postForm.elements.status.value||'draft',true);
+    document.querySelector('#inline-img-cancel').click();
+    message('Imagen subida e insertada en la publicación.');
+  }catch(e){message(e.message,true)}finally{btn.disabled=false}
 };
 
 const qkBox=document.querySelector('#quick-key-box');
