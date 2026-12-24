@@ -20,10 +20,10 @@ intento recibe 429. La huella de limitación se calcula con HMAC del secreto de
 rate limit, la IP efímera recibida por Cloudflare y la llave. D1 guarda solo esa
 huella y tiempos, nunca la IP.
 
-La API permite CORS desde `https://st4rbl33d1ng.github.io` durante la migración y `https://unknow-9ns.pages.dev`; el entorno
+La API permite CORS desde `https://st4rbl33d1ng.github.io` durante la migración y `https://unknown.pages.dev`; el entorno
 local usa `http://127.0.0.1:4321`. Para conectar Pages a una API desplegada,
 configura la variable de GitHub Actions `PUBLIC_API_BASE_URL` con el origen del
-Worker, por ejemplo `https://unknow-api.<subdominio>.workers.dev`.
+Worker, por ejemplo `https://unknown-api.<subdominio>.workers.dev`.
 
 ## Comentarios
 
@@ -37,7 +37,7 @@ configura como `PUBLIC_TURNSTILE_SITE_KEY` en GitHub Actions. Los valores de
 
 ## Administración
 
-El panel se sirve en `https://unknow-api.<subdominio>.workers.dev/admin` y
+El panel se sirve en `https://unknown-api.<subdominio>.workers.dev/admin` y
 usa `/api/admin/*` en el mismo origen. En producción, crea dos aplicaciones de
 Cloudflare Access para los patrones `/admin*` y `/api/admin*` del hostname del
 Worker, ambas con una política Allow para el correo exacto del dueño. Configura
@@ -53,5 +53,5 @@ comprime imágenes permitidas a WebP y las guarda en el bucket privado `IMAGES`;
 la API pública solo entrega un archivo después de verificar el token del post.
 El router administrativo aplica los límites de cuerpo (128 KB para JSON y
 4,1 MB para la carga de imágenes) después de validar identidad y origen, tanto
-en el Worker público como en `unknow-admin`. El respaldo semanal a un
+en el Worker público como en `unknown-admin`. El respaldo semanal a un
 repositorio privado se configura en `.github/workflows/backup-weekly.yml`.

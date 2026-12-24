@@ -1,4 +1,4 @@
-# unknow
+# unknown
 
 Esqueleto inicial del blog privado. El frontend estático se encuentra en `web`,
 la API Hono para Cloudflare Workers en `api`, las migraciones futuras de D1 en

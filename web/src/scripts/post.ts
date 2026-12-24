@@ -25,6 +25,7 @@ type TurnstileApi = {
   reset: (widgetId?: string) => void;
 };
 type TurnstileWindow = Window & { turnstile?: TurnstileApi };
+
 const storageKey = 'unknow.access-token';
 const status = document.querySelector<HTMLParagraphElement>('#post-status')!;
 const sheet = document.querySelector<HTMLElement>('#post-sheet')!;
@@ -46,6 +47,78 @@ const siteKey =
 const slug = new URL(window.location.href).searchParams.get('slug');
 let turnstileToken = '';
 let turnstileWidgetId: string | undefined;
+
+/* R6: 1-bit Floyd-Steinberg dithering with cream (#E9DFBD) on dark (#000000).
+   The original private image stays intact in R2; dithering runs client-side
+   only after authenticated download with a valid session token. */
+async function ditherImageBlob(blob: Blob): Promise<Blob> {
+  if (
+    typeof createImageBitmap !== 'function' ||
+    typeof document.createElement !== 'function'
+  ) {
+    return blob;
+  }
+  try {
+    const bitmap = await createImageBitmap(blob);
+    const maxWidth = 720;
+    const scale = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      bitmap.close();
+      return blob;
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+
+    const imageData = ctx.getImageData(0, 0, width, height);
+    const data = imageData.data;
+    const lum = new Float32Array(width * height);
+    for (let i = 0; i < width * height; i += 1) {
+      const idx = i * 4;
+      lum[i] =
+        0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+    }
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = y * width + x;
+        const oldVal = lum[i];
+        const newVal = oldVal >= 128 ? 255 : 0;
+        const err = oldVal - newVal;
+        lum[i] = newVal;
+        if (x + 1 < width) lum[i + 1] += (err * 7) / 16;
+        if (y + 1 < height) {
+          if (x > 0) lum[i + width - 1] += (err * 3) / 16;
+          lum[i + width] += (err * 5) / 16;
+          if (x + 1 < width) lum[i + width + 1] += err / 16;
+        }
+      }
+    }
+
+    // Cream #E9DFBD = (233, 223, 189) on background #000000 = (0, 0, 0)
+    for (let i = 0; i < width * height; i += 1) {
+      const idx = i * 4;
+      const on = lum[i] > 0;
+      data[idx] = on ? 233 : 0;
+      data[idx + 1] = on ? 223 : 0;
+      data[idx + 2] = on ? 189 : 0;
+      data[idx + 3] = 255;
+    }
+    ctx.putImageData(imageData, 0, 0);
+
+    const dithered = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/png'),
+    );
+    return dithered ?? blob;
+  } catch {
+    return blob;
+  }
+}
 
 async function loadPrivateImages(
   container: HTMLElement,
@@ -73,8 +146,10 @@ async function loadPrivateImages(
           image.remove();
           return;
         }
-        image.src = URL.createObjectURL(blob);
+        const processed = await ditherImageBlob(blob);
+        image.src = URL.createObjectURL(processed);
         image.referrerPolicy = 'no-referrer';
+        image.classList.add('dithered-image');
       } catch {
         image.remove();
       }
@@ -82,14 +157,41 @@ async function loadPrivateImages(
   );
 }
 
+function renderVisitBar(viewCount: number): void {
+  const counter = document.querySelector<HTMLElement>('#view-count')!;
+  const safeCount = Number.isSafeInteger(viewCount)
+    ? Math.max(0, viewCount)
+    : 0;
+  const percent = Math.max(
+    0,
+    Math.min(100, Math.round((safeCount / 100) * 100)),
+  );
+
+  const bar = document.createElement('span');
+  bar.className = 'visit-bar';
+  bar.setAttribute('aria-hidden', 'true');
+  const fill = document.createElement('span');
+  fill.className = 'visit-bar-fill';
+  fill.style.width = `${safeCount > 0 ? Math.max(4, percent) : 0}%`;
+  bar.append(fill);
+
+  const count = document.createElement('span');
+  count.className = 'visit-count';
+  count.setAttribute('aria-hidden', 'true');
+  count.textContent = String(safeCount);
+
+  counter.replaceChildren(bar, count);
+  counter.setAttribute('aria-label', `Visitas: ${safeCount}`);
+}
+
 async function loadPost(): Promise<void> {
   if (!apiBase) {
-    status.textContent =
-      'La puerta de lectura aún no está conectada a este sitio.';
+    status.textContent = 'api no configurada para este entorno';
     return;
   }
   if (!slug || !/^[a-z\d]+(?:-[a-z\d]+)*$/i.test(slug)) {
-    status.textContent = 'Esta hoja no está en el índice.';
+    status.textContent = 'unknown: entrada no encontrada';
+    status.classList.add('error-text');
     return;
   }
   let token: string | null;
@@ -97,11 +199,13 @@ async function loadPost(): Promise<void> {
     token = localStorage.getItem(storageKey);
   } catch {
     status.textContent =
-      'No se pudo leer la sesión guardada. Vuelve al índice y prueba la llave.';
+      'no se pudo leer la sesión · vuelve al índice y prueba la llave';
+    status.classList.add('error-text');
     return;
   }
   if (!token) {
-    status.textContent = 'Desbloquea esta hoja desde el índice.';
+    status.textContent = 'entrada bloqueada · desbloquea desde el índice';
+    status.classList.add('error-text');
     return;
   }
   try {
@@ -116,14 +220,16 @@ async function loadPost(): Promise<void> {
         // The API will continue rejecting the expired token.
       }
       status.textContent =
-        'La sesión caducó. Vuelve al índice y prueba la llave de nuevo.';
+        'sesión caducada · vuelve al índice y prueba la llave de nuevo';
+      status.classList.add('error-text');
       return;
     }
     if (response.status === 404) {
-      status.textContent = 'La llave guardada no abre esta hoja.';
+      status.textContent = 'la llave guardada no abre esta entrada';
+      status.classList.add('error-text');
       return;
     }
-    if (!response.ok) throw new Error('No se pudo abrir la hoja.');
+    if (!response.ok) throw new Error('No se pudo abrir la entrada.');
     const post = (await response.json()) as ProtectedPost;
     document.querySelector('#post-title')!.textContent = post.title;
     const html = await marked.parse(post.content, { async: true });
@@ -132,44 +238,39 @@ async function loadPost(): Promise<void> {
       USE_PROFILES: { html: true },
     });
     await loadPrivateImages(postContent, token);
-    const counter = document.querySelector<HTMLElement>('#view-count')!;
-    const viewCount = Number.isSafeInteger(post.viewCount)
-      ? Math.max(0, post.viewCount)
-      : 0;
-    const padded = String(viewCount).padStart(5, '0');
-    counter.replaceChildren(
-      ...padded.split('').map((digit) => {
-        const cell = document.createElement('span');
-        cell.setAttribute('aria-hidden', 'true');
-        cell.textContent = digit;
-        return cell;
-      }),
-    );
-    counter.setAttribute('aria-label', `Visitas: ${viewCount}`);
+    renderVisitBar(post.viewCount);
     status.hidden = true;
     sheet.hidden = false;
     await loadComments(token);
   } catch {
-    status.textContent = 'No se pudo conectar con la puerta del cuaderno.';
+    status.textContent = 'no se pudo conectar con la api';
+    status.classList.add('error-text');
   }
 }
 
 function renderComment(comment: PublicComment): HTMLElement {
   const article = document.createElement('article');
-  article.className = 'comment';
-  const byline = document.createElement('p');
-  byline.className = 'comment-byline';
+  article.className = 'comment-log';
+  const meta = document.createElement('header');
+  meta.className = 'comment-log-meta';
   const date = new Date(comment.createdAt);
   const formattedDate = Number.isNaN(date.valueOf())
     ? ''
-    : new Intl.DateTimeFormat('es', { dateStyle: 'medium' }).format(date);
-  byline.textContent = formattedDate
-    ? `${comment.alias} · ${formattedDate}`
-    : comment.alias;
+    : new Intl.DateTimeFormat('es', { dateStyle: 'short' }).format(date);
+  if (formattedDate) {
+    const time = document.createElement('time');
+    time.className = 'comment-log-date';
+    time.textContent = `[${formattedDate}]`;
+    meta.append(time);
+  }
+  const alias = document.createElement('span');
+  alias.className = 'comment-log-alias';
+  alias.textContent = `${comment.alias}:`;
+  meta.append(alias);
   const body = document.createElement('p');
-  body.className = 'comment-text';
+  body.className = 'comment-log-body comment-text';
   body.textContent = comment.body;
-  article.append(byline, body);
+  article.append(meta, body);
   return article;
 }
 
@@ -208,7 +309,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
 
 async function loadComments(token: string): Promise<void> {
   comments.hidden = false;
-  commentsStatus.textContent = 'Cargando comentarios…';
+  commentsStatus.textContent = 'cargando comentarios…';
   if (!slug) return;
   try {
     const response = await fetch(
@@ -219,40 +320,56 @@ async function loadComments(token: string): Promise<void> {
     const result = (await response.json()) as { comments: PublicComment[] };
     commentList.replaceChildren(...result.comments.map(renderComment));
     commentsStatus.textContent = result.comments.length
-      ? `${result.comments.length} comentarios.`
-      : 'Todavía no hay comentarios.';
+      ? `${result.comments.length} comentario${result.comments.length === 1 ? '' : 's'}`
+      : 'sin comentarios todavía';
     renderCommentForm(token);
   } catch {
-    commentsStatus.textContent = 'No se pudieron cargar los comentarios.';
+    commentsStatus.textContent = 'no se pudieron cargar los comentarios';
+    commentsStatus.classList.add('error-text');
   }
 }
 
 function renderCommentForm(token: string): void {
   if (!siteKey) {
-    commentsStatus.textContent = 'Los comentarios aún no están habilitados.';
+    commentsStatus.textContent = 'comentarios no habilitados';
     return;
   }
   const form = document.createElement('form');
-  form.className = 'comment-form';
+  form.className = 'comment-form stack';
+
+  const aliasWrap = document.createElement('div');
+  aliasWrap.className = 'prompt-field';
   const aliasLabel = document.createElement('label');
-  aliasLabel.className = 'field-label';
-  aliasLabel.textContent = 'Alias (opcional)';
+  aliasLabel.className = 'prompt-label';
+  aliasLabel.htmlFor = 'comment-alias';
+  aliasLabel.textContent = 'alias (opcional)';
+  const aliasControl = document.createElement('div');
+  aliasControl.className = 'prompt-control';
+  const aliasGlyph = document.createElement('span');
+  aliasGlyph.className = 'prompt-glyph';
+  aliasGlyph.setAttribute('aria-hidden', 'true');
+  aliasGlyph.textContent = '>';
   const aliasInput = document.createElement('input');
-  aliasInput.className = 'field-input';
+  aliasInput.id = 'comment-alias';
   aliasInput.name = 'alias';
   aliasInput.maxLength = 60;
   aliasInput.autocomplete = 'nickname';
-  aliasLabel.append(aliasInput);
-  const bodyLabel = document.createElement('label');
-  bodyLabel.className = 'field-label';
-  bodyLabel.textContent = 'Tu comentario';
+  aliasInput.placeholder = 'anónimo';
+  aliasControl.append(aliasGlyph, aliasInput);
+  aliasWrap.append(aliasLabel, aliasControl);
+
+  const bodyWrap = document.createElement('label');
+  bodyWrap.className = 'field';
+  bodyWrap.textContent = 'comentario';
   const bodyInput = document.createElement('textarea');
-  bodyInput.className = 'field-input comment-input';
+  bodyInput.className = 'comment-input';
   bodyInput.name = 'body';
   bodyInput.maxLength = 2000;
   bodyInput.required = true;
   bodyInput.rows = 5;
-  bodyLabel.append(bodyInput);
+  bodyInput.placeholder = 'escribe tu comentario…';
+  bodyWrap.append(bodyInput);
+
   const honeypot = document.createElement('input');
   honeypot.type = 'text';
   honeypot.name = 'website';
@@ -260,17 +377,26 @@ function renderCommentForm(token: string): void {
   honeypot.tabIndex = -1;
   honeypot.setAttribute('aria-hidden', 'true');
   honeypot.hidden = true;
+
   const widget = document.createElement('div');
   widget.className = 'turnstile-widget';
+
   const submit = document.createElement('button');
-  submit.className = 'button bevel';
+  submit.className = 'text-button';
   submit.type = 'submit';
-  submit.textContent = 'Publicar comentario';
+  const keyHint = document.createElement('span');
+  keyHint.className = 'text-button-key';
+  keyHint.textContent = '[enter]';
+  const labelSpan = document.createElement('span');
+  labelSpan.textContent = 'publicar comentario';
+  submit.append(keyHint, labelSpan);
+
   const feedback = document.createElement('p');
   feedback.className = 'form-feedback';
   feedback.setAttribute('role', 'status');
   feedback.setAttribute('aria-live', 'polite');
-  form.append(aliasLabel, bodyLabel, honeypot, widget, submit, feedback);
+
+  form.append(aliasWrap, bodyWrap, honeypot, widget, submit, feedback);
   commentFormSlot.replaceChildren(form);
 
   void loadTurnstile()
@@ -289,13 +415,15 @@ function renderCommentForm(token: string): void {
       });
     })
     .catch(() => {
-      feedback.textContent = 'No se pudo cargar la comprobación anti-spam.';
+      feedback.textContent = 'no se pudo cargar la comprobación anti-spam';
+      feedback.classList.add('error-text');
     });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     submit.disabled = true;
-    feedback.textContent = 'Enviando comentario…';
+    feedback.classList.remove('error-text');
+    feedback.textContent = 'enviando comentario…';
     try {
       const response = await fetch(
         `${apiBase}/api/posts/${encodeURIComponent(slug!)}/comments`,
@@ -318,20 +446,33 @@ function renderCommentForm(token: string): void {
         turnstileToken = '';
         (window as TurnstileWindow).turnstile?.reset(turnstileWidgetId);
         feedback.textContent =
-          result.error ?? 'No se pudo publicar el comentario.';
+          result.error ?? 'no se pudo publicar el comentario';
+        feedback.classList.add('error-text');
         return;
       }
       form.reset();
       turnstileToken = '';
       (window as TurnstileWindow).turnstile?.reset(turnstileWidgetId);
-      feedback.textContent = 'Comentario publicado.';
+      feedback.textContent = 'comentario publicado';
       await loadComments(token);
     } catch {
-      feedback.textContent = 'No se pudo conectar para publicar el comentario.';
+      feedback.textContent = 'error de conexión al publicar';
+      feedback.classList.add('error-text');
     } finally {
       submit.disabled = false;
     }
   });
 }
+
+document.addEventListener('keydown', (event) => {
+  const target = event.target instanceof HTMLElement ? event.target : null;
+  const inInput = Boolean(
+    target && ['INPUT', 'TEXTAREA'].includes(target.tagName),
+  );
+  if (event.key === 'Escape' && !inInput) {
+    event.preventDefault();
+    window.location.assign('/');
+  }
+});
 
 void loadPost();

@@ -1,0 +1,31 @@
+---
+interface Props {
+  id?: string;
+  title: string;
+  closeLabel?: string;
+  preview?: boolean;
+}
+
+const { id, title, closeLabel = '[ESC]', preview = false } = Astro.props;
+---
+
+<div
+  id={id}
+  class:list={['modal-layer', { 'is-preview': preview }]}
+  role="dialog"
+  aria-modal={preview ? undefined : 'true'}
+  aria-label={title}
+>
+  <div class="modal-backdrop" aria-hidden="true"></div>
+  <div class="modal-dialog">
+    <header class="modal-header">
+      <h2 class="modal-title">{title}</h2>
+      <button class="modal-close text-button" type="button" data-modal-close>
+        {closeLabel}
+      </button>
+    </header>
+    <div class="modal-body">
+      <slot />
+    </div>
+  </div>
+</div>

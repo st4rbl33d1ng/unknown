@@ -9,7 +9,7 @@
   },
   "access": {
     "dev": {
-      "aud": "unknow-admin-local",
+      "aud": "unknown-admin-local",
       "identity": {
         "email": "owner@localhost.invalid",
       },

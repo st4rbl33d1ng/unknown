@@ -1,0 +1,20 @@
+---
+interface Props {
+  value: number;
+  max?: number;
+  label?: string;
+}
+
+const { value, max = 100, label = 'visitas' } = Astro.props;
+const safeMax = max > 0 ? max : 1;
+const percent = Math.max(0, Math.min(100, Math.round((value / safeMax) * 100)));
+---
+
+<span class="visit-meter" role="img" aria-label={`${label}: ${value}`}>
+  <span class="visit-bar" aria-hidden="true">
+    <span class="visit-bar-fill" style={`width: ${percent}%`}></span>
+  </span>
+  <span class="visit-count" aria-hidden="true">
+    {value}
+  </span>
+</span>
