@@ -1,6 +1,10 @@
 node_modules/
 web/dist/
 web/public/scripts/
+web/public/ascii/*.js
+!web/public/ascii/gallery-nav.js
+web/src/generated/
+web/src/ascii-works/
 web/.astro/
 api/.wrangler/
 package-lock.json

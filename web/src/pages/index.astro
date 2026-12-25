@@ -9,7 +9,12 @@ import TextButton from '../components/TextButton.astro';
   <main class="shell showcase">
     <header class="index-header">
       <h1 class="site-title" aria-label="unknown">
-        <span id="brand-text" aria-hidden="true">unknown</span><span class="cursor cursor-blink" aria-hidden="true">_</span>
+        <span id="brand-text" aria-hidden="true">
+          unknown
+        </span>
+        <span class="cursor cursor-blink" aria-hidden="true">
+          _
+        </span>
       </h1>
       <p id="boot-line" class="eyebrow" aria-live="polite" hidden></p>
       <p
@@ -19,6 +24,9 @@ import TextButton from '../components/TextButton.astro';
         aria-live="polite"
         hidden
       ></p>
+      <TextButton shortcut="g" href="/ascii/">
+        galería ascii
+      </TextButton>
     </header>
 
     <section

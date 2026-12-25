@@ -6,60 +6,60 @@ import TextButton from '../components/TextButton.astro';
 <SiteLayout title="entrada // unknown">
   <main class="shell showcase">
     <div class="post-topbar">
-        <TextButton shortcut="esc" href="/">
-          volver al índice
-        </TextButton>
+      <TextButton shortcut="esc" href="/">
+        volver al índice
+      </TextButton>
+    </div>
+
+    <p id="post-status" class="status-line" role="status" aria-live="polite">
+      abriendo entrada…
+    </p>
+
+    <article id="post-sheet" class="reading-column" hidden>
+      <header class="reading-header">
+        <p class="eyebrow">entrada desbloqueada</p>
+        <h1 id="post-title"></h1>
+      </header>
+
+      <div id="post-content" class="post-body"></div>
+
+      <div class="post-visits">
+        <span class="eyebrow">visitas</span>
+        <span
+          id="view-count"
+          class="visit-meter"
+          role="img"
+          aria-label="Visitas: 0"
+        >
+          <span class="visit-bar" aria-hidden="true">
+            <span class="visit-bar-fill" style="width: 0%"></span>
+          </span>
+          <span class="visit-count" aria-hidden="true">
+            0
+          </span>
+        </span>
       </div>
 
-      <p id="post-status" class="status-line" role="status" aria-live="polite">
-        abriendo entrada…
-      </p>
-
-      <article id="post-sheet" class="reading-column" hidden>
-        <header class="reading-header">
-          <p class="eyebrow">entrada desbloqueada</p>
-          <h1 id="post-title"></h1>
-        </header>
-
-        <div id="post-content" class="post-body"></div>
-
-        <div class="post-visits">
-          <span class="eyebrow">visitas</span>
-          <span
-            id="view-count"
-            class="visit-meter"
-            role="img"
-            aria-label="Visitas: 0"
-          >
-            <span class="visit-bar" aria-hidden="true">
-              <span class="visit-bar-fill" style="width: 0%"></span>
-            </span>
-            <span class="visit-count" aria-hidden="true">
-              0
-            </span>
-          </span>
-        </div>
-
-        <section
-          id="comments"
-          class="comments"
-          aria-labelledby="comments-title"
-          hidden
-        >
-          <h2 id="comments-title" class="eyebrow">
-            comentarios
-          </h2>
-          <p
-            id="comments-status"
-            class="status-line"
-            role="status"
-            aria-live="polite"
-          ></p>
-          <div id="comment-list" class="comment-log-list"></div>
-          <div id="comment-form-slot"></div>
-        </section>
-      </article>
+      <section
+        id="comments"
+        class="comments"
+        aria-labelledby="comments-title"
+        hidden
+      >
+        <h2 id="comments-title" class="eyebrow">
+          comentarios
+        </h2>
+        <p
+          id="comments-status"
+          class="status-line"
+          role="status"
+          aria-live="polite"
+        ></p>
+        <div id="comment-list" class="comment-log-list"></div>
+        <div id="comment-form-slot"></div>
+      </section>
+    </article>
   </main>
 </SiteLayout>
 
-<script is:inline src="/scripts/post.js"></script>
+<script is:inline type="module" src="/scripts/post.js"></script>

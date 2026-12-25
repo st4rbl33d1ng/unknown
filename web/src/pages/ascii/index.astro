@@ -1,0 +1,54 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import TextButton from '../../components/TextButton.astro';
+import { ASCII_POSTS } from '../../data/ascii-posts';
+---
+
+<SiteLayout title="ascii // unknown">
+  <main class="shell showcase">
+    <div class="post-topbar">
+      <TextButton shortcut="esc" href="/">
+        volver a posts
+      </TextButton>
+    </div>
+
+    <header class="index-header">
+      <h1 class="site-title" aria-label="ascii">
+        ascii
+        <span class="cursor cursor-blink" aria-hidden="true">
+          _
+        </span>
+      </h1>
+      <p class="eyebrow">galería pública · sin contraseña</p>
+    </header>
+
+    <section class="row-list" aria-label="Publicaciones ASCII">
+      {ASCII_POSTS.map((post) => (
+        <article class="post-row">
+          <div class="post-row-main">
+            <a class="post-row-title" href={`/ascii/${post.slug}/`}>
+              <span class="post-row-prefix" aria-hidden="true">
+                &gt;
+              </span>
+              {post.title}
+            </a>
+            <p class="post-row-meta">
+              <span class="post-row-tag">{post.subtitle}</span>
+              {post.tags.length > 0 && <span aria-hidden="true">·</span>}
+              {post.tags.map((tag) => (
+                <span class="post-row-tag">#{tag}</span>
+              ))}
+              <span aria-hidden="true">·</span>
+              <span class="post-row-status">público</span>
+            </p>
+          </div>
+          <div class="post-row-stats">
+            <time class="post-row-date" datetime={post.date}>
+              {post.date}
+            </time>
+          </div>
+        </article>
+      ))}
+    </section>
+  </main>
+</SiteLayout>

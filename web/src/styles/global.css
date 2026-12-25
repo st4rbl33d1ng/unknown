@@ -876,3 +876,308 @@ button:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   Galería ASCII: marco terminal común y adaptación del chrome embebido
+   ========================================================================== */
+
+.ascii-stage-wrap {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ascii-frame {
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--edge);
+  border-radius: 0;
+  background: var(--bg);
+  box-shadow: none;
+}
+
+.ascii-work {
+  min-width: 0;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-base);
+}
+
+.ascii-subtitle {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.ascii-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ascii-description {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+/* Los tokens propios de cada obra se reinterpretan con la paleta terminal.
+   La especificidad supera a la del CSS encapsulado de la obra. */
+.ascii-stage-wrap .ascii-work[data-slug] {
+  --panel: var(--surface);
+  --panel2: var(--bg);
+  --line: var(--border);
+  --line2: var(--border);
+  --gold: var(--accent);
+  --gold-dim: var(--text-muted);
+  --ink: var(--text);
+  --muted: var(--text-secondary);
+  --faint: var(--text-muted);
+  --green: var(--text-secondary);
+  --bottom-padding: 0px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .wrap {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .window {
+  border: var(--edge);
+  border-radius: 0;
+  background: var(--bg);
+  box-shadow: none;
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .win-head {
+  border-bottom: var(--edge);
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .dots i {
+  border-radius: 0;
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .dots i:nth-child(1) {
+  background: var(--border);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .dots i:nth-child(2) {
+  background: var(--text-muted);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .dots i:nth-child(3) {
+  background: var(--accent);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .cmd {
+  color: var(--text);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .cmd .path {
+  color: var(--text-secondary);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .cmd .dollar,
+.ascii-stage-wrap .ascii-work[data-slug] .cmd .node {
+  color: var(--accent);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .stats {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .stats b {
+  color: var(--text);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .stats .timer {
+  color: var(--accent);
+}
+
+/* El lienzo es el único elemento que conserva los colores de la obra. */
+.ascii-stage-wrap .ascii-work[data-slug] .stage {
+  background: var(--bg);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .caption {
+  border-top: var(--edge);
+  background: var(--bg);
+  color: transparent;
+  font-family: var(--font-mono);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .caption .q {
+  color: inherit;
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .caption.show,
+.ascii-stage-wrap .ascii-work[data-slug] .caption.show .q {
+  color: var(--accent);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .codewin {
+  margin-top: var(--space-3);
+  border: var(--edge);
+  border-radius: 0;
+  background: var(--bg);
+  box-shadow: none;
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .code-head {
+  border-bottom: var(--edge);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .tab {
+  border: var(--edge);
+  border-bottom: none;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .tab .js {
+  border-radius: 0;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: var(--text-xs);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .squares i {
+  border: var(--edge);
+  border-radius: 0;
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .squares i.done {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .squares i.now {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .stepmeta {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .stepmeta b {
+  color: var(--accent);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .codebody {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .tk-kw {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .tk-str,
+.ascii-stage-wrap .ascii-work[data-slug] .tk-fn {
+  color: var(--accent);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .tk-num {
+  color: var(--text-secondary);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .tk-com {
+  color: var(--text-muted);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .cursor {
+  color: var(--accent);
+}
+
+/* Vista limpia por defecto para cualquier obra ASCII (actual y futuras):
+   oculta cabecera de ventana, visor de código, caption, pausa/ASCII y pie,
+   conservando los nodos en el DOM para que el script original funcione. */
+.ascii-stage-wrap .ascii-work[data-slug] .win-head,
+.ascii-stage-wrap .ascii-work[data-slug] .codewin,
+.ascii-stage-wrap .ascii-work[data-slug] .caption,
+.ascii-stage-wrap .ascii-work[data-slug] .note,
+.ascii-stage-wrap .ascii-work[data-slug] .foot,
+.ascii-stage-wrap .ascii-work[data-slug] #btnPause,
+.ascii-stage-wrap .ascii-work[data-slug] #btnAscii {
+  display: none !important;
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .controls {
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .btn {
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--edge);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  box-shadow: none;
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .btn:hover,
+.ascii-stage-wrap .ascii-work[data-slug] .btn:focus-visible {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .btn.primary {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .btn.primary:hover,
+.ascii-stage-wrap .ascii-work[data-slug] .btn.primary:focus-visible {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .note,
+.ascii-stage-wrap .ascii-work[data-slug] .foot {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.ascii-stage-wrap .ascii-work[data-slug] .foot b {
+  color: var(--text-secondary);
+}

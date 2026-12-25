@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
-    "build": "npm run build:scripts && astro build",
+    "dev": "npm run build:ascii && astro dev",
+    "build": "npm run build:ascii && npm run build:scripts && astro build",
+    "build:ascii": "node scripts/build-ascii.mjs",
     "build:scripts": "esbuild src/scripts/index.ts src/scripts/post.ts --bundle --format=esm --target=es2022 --outdir=public/scripts --entry-names=[name]",
     "preview": "astro preview"
   },

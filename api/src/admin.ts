@@ -255,8 +255,10 @@ th{color:var(--muted);font-weight:700;text-transform:uppercase;font-size:.73rem;
 
         <div class="editor-section">
           <div class="row-between">
-            <p class="section-title">2. Contenido (Markdown)</p>
+            <p class="section-title">2. Contenido (Markdown o HTML)</p>
             <div class="row">
+              <input id="import-html-file" type="file" accept=".html,.htm,text/html" class="hidden">
+              <button type="button" id="import-html-btn" class="btn-sm">+ Importar HTML</button>
               <button type="button" id="toggle-inline-image" class="btn-sm">+ Subir imagen</button>
               <div class="tab-group" role="tablist" aria-label="Modo de edición">
                 <button type="button" class="tab-btn" data-tab="write" aria-selected="true">Escribir</button>
@@ -277,7 +279,7 @@ th{color:var(--muted);font-weight:700;text-transform:uppercase;font-size:.73rem;
             </div>
           </div>
           <div id="write-pane">
-            <textarea name="content" maxlength="100000" placeholder="Escribe aquí en Markdown…"></textarea>
+            <textarea name="content" maxlength="100000" placeholder="Escribe en Markdown/HTML o importa un archivo .html…"></textarea>
           </div>
           <div id="preview-pane" class="hidden">
             <div id="preview" class="preview-box" aria-live="polite"></div>
@@ -908,6 +910,35 @@ document.querySelector('#delete-post').onclick=async()=>{
     message('Hoja borrada.');
   }catch(e){message(e.message,true)}
 };
+
+const htmlFileInput=document.querySelector('#import-html-file');
+document.querySelector('#import-html-btn').onclick=()=>htmlFileInput.click();
+htmlFileInput.addEventListener('change',async()=>{
+  const file=htmlFileInput.files?.[0];
+  if(!file)return;
+  try{
+    const raw=await file.text();
+    const doc=new DOMParser().parseFromString(raw,'text/html');
+    doc.querySelectorAll('script,style,link,meta').forEach(el=>el.remove());
+    const extracted=(doc.body?doc.body.innerHTML:raw).trim();
+    if(!extracted){message('El archivo HTML está vacío.',true);return}
+    if(extracted.length>100000){message('El contenido HTML supera el límite de 100 000 caracteres.',true);return}
+    if(!postForm.elements.title.value.trim()){
+      const docTitle=doc.querySelector('title')?.textContent?.trim()||doc.querySelector('h1')?.textContent?.trim()||file.name.replace(/\\.[^.]+$/,'');
+      if(docTitle){
+        postForm.elements.title.value=docTitle.slice(0,160);
+        if(!slugTouched)postForm.elements.slug.value=slugify(docTitle);
+      }
+    }
+    postForm.elements.content.value=extracted;
+    scheduleSave();
+    message('Archivo HTML importado con el formato del sitio.');
+  }catch{
+    message('No se pudo leer el archivo HTML.',true);
+  }finally{
+    htmlFileInput.value='';
+  }
+});
 
 const inlineImgBox=document.querySelector('#inline-image-box');
 document.querySelector('#toggle-inline-image').onclick=()=>inlineImgBox.classList.toggle('hidden');
