@@ -46,9 +46,7 @@ import { ASCII_POSTS } from '../../data/ascii-posts';
 
   <script is:inline type="module">
     const apiBase = (() => {
-      const meta = document.querySelector<HTMLMetaElement>(
-        'meta[name="api-base-url"]',
-      );
+      const meta = document.querySelector('meta[name="api-base-url"]');
       const content = meta?.content.replace(/\/+$/, '');
       if (content) return content;
       const local = ['localhost', '127.0.0.1'].includes(
@@ -68,18 +66,10 @@ import { ASCII_POSTS } from '../../data/ascii-posts';
           cache: 'no-store',
         });
         if (!res.ok) throw new Error('No se pudo cargar la galería.');
-        const { posts } = (await res.json()) as {
-          posts: Array<{
-            slug: string;
-            title: string;
-            subtitle: string | null;
-            tags: string[];
-            createdAt: string;
-          }>;
-        };
+        const { posts } = await res.json();
         const root = document.querySelector('#gallery-list')!;
         const existing = new Set(
-          Array.from(root.querySelectorAll<HTMLElement>('[data-static-slug]'))
+          Array.from(root.querySelectorAll('[data-static-slug]'))
             .map((item) => item.dataset.staticSlug),
         );
         posts.forEach((post) => {

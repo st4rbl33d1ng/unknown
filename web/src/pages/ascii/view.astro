@@ -35,9 +35,7 @@ import TextButton from '../../components/TextButton.astro';
   <script is:inline type="module">
     const slug = new URL(window.location.href).searchParams.get('slug') ?? '';
     const apiBase = (() => {
-      const meta = document.querySelector<HTMLMetaElement>(
-        'meta[name="api-base-url"]',
-      );
+      const meta = document.querySelector('meta[name="api-base-url"]');
       const content = meta?.content.replace(/\/+$/, '');
       if (content) return content;
       const local = ['localhost', '127.0.0.1'].includes(
@@ -65,16 +63,7 @@ import TextButton from '../../components/TextButton.astro';
           return;
         }
         if (!res.ok) throw new Error('No se pudo cargar la obra.');
-        const post = (await res.json()) as {
-          slug: string;
-          title: string;
-          subtitle: string | null;
-          bodyHtml: string;
-          dataBlocksHtml: string;
-          scopedCss: string;
-          scriptContent: string;
-          tags: string[];
-        };
+        const post = await res.json();
 
         document.title = `${post.title} // ascii // unknown`;
         const titleEl = document.querySelector('#gallery-title')!;
