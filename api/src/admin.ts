@@ -1352,15 +1352,15 @@ async function saveGallery(status,isAuto=false){
       doc.querySelectorAll('script').forEach(el=>{
         const type=(el.getAttribute('type')||'').trim().toLowerCase();
         if(type==='text/plain'||type==='application/json'){
-          dataBlocksHtml+=(dataBlocksHtml?'\n':'')+el.outerHTML;
+          dataBlocksHtml+=(dataBlocksHtml?'\\n':'')+el.outerHTML;
         }else{
           scripts.push(el.textContent||'');
         }
         el.remove();
       });
       bodyHtml=bodyEl?bodyEl.innerHTML:contentHtml;
-      scriptContent=scripts.join('\n');
-      scopedCss=scopeGalleryCss(styles.join('\n'),slug);
+      scriptContent=scripts.join('\\n');
+      scopedCss=scopeGalleryCss(styles.join('\\n'),slug);
     }catch{
       /* Si falla la extracción, se guarda el HTML crudo en body_html */
     }
@@ -1392,21 +1392,21 @@ function scopeGalleryCss(css,slug){
     let j=i;
     for(;j<n;j++){
       const ch=css[j];
-      if(inString){if(ch==='\\')j++;else if(ch===stringChar)inString=false;continue;}
+      if(inString){if(ch==='\\\\')j++;else if(ch===stringChar)inString=false;continue;}
       if(ch==='"'||ch==="'"){inString=true;stringChar=ch;continue;}
       if(ch==='/'&&j+1<n&&css[j+1]==='*'){const end=css.indexOf('*/',j+2);if(end<0)break;j=end+1;continue;}
       if(ch==='{'){if(depth===0)braceStart=j;depth++;}
       else if(ch==='}'){depth--;if(depth===0&&braceStart>=0){
         const prelude=css.slice(i,braceStart);
         const block=css.slice(braceStart+1,j);
-        out+='\n'+scopeSelectors(prelude,scope)+'{'+block+'}';
+        out+='\\n'+scopeSelectors(prelude,scope)+'{'+block+'}';
         i=j+1;
         break;
       }}
     }
     if(depth>0||braceStart<0){out+=css.slice(i);break;}
   }
-  return out.trim()+'\n';
+  return out.trim()+'\\n';
 }
 
 function scopeSelectors(prelude,scope){
@@ -1439,7 +1439,7 @@ function splitTopLevel(text,separator){
   for(let i=0;i<text.length;i++){
     const ch=text[i];
     if(ch==='/'&&i+1<text.length&&text[i+1]==='*'){const end=text.indexOf('*/',i+2);if(end<0)break;i=end+1;continue;}
-    if(ch==='"'||ch==="'"){const quote=ch;i++;while(i<text.length&&text[i]!==quote){if(text[i]==='\\')i++;i++;}continue;}
+    if(ch==='"'||ch==="'"){const quote=ch;i++;while(i<text.length&&text[i]!==quote){if(text[i]==='\\\\')i++;i++;}continue;}
     if(ch==='(')paren++;else if(ch===')')paren=Math.max(0,paren-1);
     else if(ch==='[')bracket++;else if(ch===']')bracket=Math.max(0,bracket-1);
     else if(ch===separator&&paren===0&&bracket===0){parts.push(text.slice(start,i));start=i+1;}
