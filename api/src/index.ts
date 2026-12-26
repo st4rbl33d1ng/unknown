@@ -202,6 +202,96 @@ app.get('/api/posts', async (context) => {
   });
 });
 
+app.get('/api/ascii-gallery', async (context) => {
+  const results = await context.env.DB.prepare(
+    `SELECT id,slug,title,subtitle,body_html,data_blocks_html,scoped_css,script_content,tags,
+            created_at AS createdAt,updated_at AS updatedAt
+     FROM ascii_gallery_posts
+     ORDER BY created_at DESC, id`,
+  ).all<{
+    id: string;
+    slug: string;
+    title: string;
+    subtitle: string | null;
+    body_html: string;
+    data_blocks_html: string;
+    scoped_css: string;
+    script_content: string;
+    tags: string;
+    createdAt: string;
+    updatedAt: string;
+  }>();
+  context.header('Cache-Control', 'public, max-age=300');
+  return context.json({
+    posts: (results.results ?? []).map((g) => ({
+      id: g.id,
+      slug: g.slug,
+      title: g.title,
+      subtitle: g.subtitle,
+      tags: g.tags ? g.tags.split(',').filter(Boolean) : [],
+      createdAt: g.createdAt,
+    })),
+  });
+});
+
+app.get('/api/ascii-gallery/:slug', async (context) => {
+  const slug = context.req.param('slug');
+  const post = await context.env.DB.prepare(
+    `SELECT id,slug,title,subtitle,body_html,data_blocks_html,scoped_css,script_content,tags,
+            created_at AS createdAt,updated_at AS updatedAt
+     FROM ascii_gallery_posts WHERE slug=?1 LIMIT 1`,
+  )
+    .bind(slug)
+    .first<{
+      id: string;
+      slug: string;
+      title: string;
+      subtitle: string | null;
+      body_html: string;
+      data_blocks_html: string;
+      scoped_css: string;
+      script_content: string;
+      tags: string;
+      createdAt: string;
+      updatedAt: string;
+    }>();
+  if (!post) return context.json({ error: 'Obra no encontrada.' }, 404);
+
+  if (
+    context.env.VIEW_FINGERPRINT_SECRET &&
+    context.env.VIEW_FINGERPRINT_SECRET.length >= 32
+  ) {
+    const userAgent = context.req.header('User-Agent') ?? '';
+    if (!/bot|crawler|spider|slurp|headless|curl|wget|python-requests|go-http-client|node-fetch|axios|lighthouse|pingdom|uptime|monitor/i.test(userAgent)) {
+      const ip = context.req.header('cf-connecting-ip') ?? 'local-development';
+      const day = new Date().toISOString().slice(0, 10);
+      const fingerprint = await hashDailyVisit(context.env.VIEW_FINGERPRINT_SECRET, day, ip, userAgent);
+      await context.env.DB.batch([
+        context.env.DB.prepare(
+          `INSERT OR IGNORE INTO daily_view_fingerprints (post_id, visit_day, fingerprint) VALUES (?1, ?2, ?3)`,
+        ).bind(post.id, day, fingerprint),
+        context.env.DB.prepare(
+          `INSERT INTO views (post_id, total) SELECT ?1, 1 WHERE changes() = 1
+           ON CONFLICT(post_id) DO UPDATE SET total = views.total + 1`,
+        ).bind(post.id),
+      ]);
+    }
+  }
+
+  context.header('Cache-Control', 'public, max-age=300');
+  return context.json({
+    slug: post.slug,
+    title: post.title,
+    subtitle: post.subtitle,
+    bodyHtml: post.body_html,
+    dataBlocksHtml: post.data_blocks_html,
+    scopedCss: post.scoped_css,
+    scriptContent: post.script_content,
+    tags: post.tags ? post.tags.split(',').filter(Boolean) : [],
+    viewCount: 0,
+  });
+});
+
 app.get('/api/rss', async (context) => {
   const results = await context.env.DB.prepare(
     `SELECT slug, title, created_at FROM posts

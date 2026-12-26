@@ -199,6 +199,7 @@ th{color:var(--muted);font-weight:700;text-transform:uppercase;font-size:.73rem;
     'comments:Comentarios',
     'stats:Visitas',
     'images:Imágenes',
+    'galería:Galería ASCII',
   ]
     .map((entry, index) => {
       const [id, label] = entry.split(':');
@@ -391,6 +392,89 @@ th{color:var(--muted);font-weight:700;text-transform:uppercase;font-size:.73rem;
         <p class="section-title">Imágenes guardadas</p>
         <div id="image-list" class="list"></div>
       </div>
+    </div>
+  </section>
+
+  <section id="page-galeria" class="panel">
+    <div class="layout">
+      <aside class="card stack-sm">
+        <div class="row">
+          <button id="new-gallery" class="btn-primary grow" type="button">+ Nueva obra</button>
+          <button id="refresh-gallery" type="button" title="Actualizar lista">↻</button>
+        </div>
+        <input id="gallery-filter" type="search" placeholder="Filtrar obras…" aria-label="Filtrar obras">
+        <div id="gallery-list" class="list" aria-label="Obras de la galería"></div>
+      </aside>
+
+      <form id="gallery-form" class="card stack">
+        <input type="hidden" name="id">
+
+        <div class="row-between editor-head">
+          <div class="row">
+            <strong id="gallery-mode">Nueva obra ASCII</strong>
+            <span id="gallery-status" class="muted small"></span>
+          </div>
+          <div class="row">
+            <button type="button" id="save-gallery" class="btn-primary">Publicar en galería</button>
+            <button type="button" id="delete-gallery" class="btn-danger">Borrar</button>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <p class="section-title">1. Título y dirección</p>
+          <div class="row">
+            <label class="field grow">
+              Título
+              <input name="title" maxlength="160" placeholder="Ej. Mi obra ASCII" required>
+            </label>
+            <label class="field grow">
+              <span class="field-head">
+                <span>Slug (URL)</span>
+                <button type="button" id="gen-gallery-slug" class="btn-sm">Slug secreto</button>
+              </span>
+              <input name="slug" maxlength="180" pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" placeholder="mi-obra-ascii" required>
+            </label>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <p class="section-title">2. Subtítulo (opcional)</p>
+          <label class="field grow">
+            Subtítulo
+            <input name="subtitle" maxlength="200" placeholder="Ej. artista, año">
+          </label>
+        </div>
+
+        <div class="editor-section">
+          <div class="row-between">
+            <p class="section-title">3. Contenido HTML (obra ASCII)</p>
+            <div class="row">
+              <div class="tab-group" role="tablist" aria-label="Modo de edición">
+                <button type="button" class="tab-btn" data-gallery-tab="write" aria-selected="true">Escribir</button>
+                <button type="button" class="tab-btn" data-gallery-tab="preview" aria-selected="false">Vista previa</button>
+              </div>
+            </div>
+          </div>
+          <div id="gallery-write-pane">
+            <textarea name="content_html" maxlength="200000" placeholder="Pega aquí el HTML completo de la obra ASCII (incluye <html>, <head>, <body>, <style>, <script>…)."></textarea>
+          </div>
+          <div id="gallery-preview-pane" class="hidden">
+            <div id="gallery-preview" class="preview-box" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <p class="section-title">4. Etiquetas</p>
+          <div class="field">
+            <div class="row">
+              <input id="gallery-tag-input" class="grow" maxlength="50" placeholder="Escribe una etiqueta (ej. ascii) y pulsa Enter">
+              <button type="button" id="gallery-tag-add" class="btn-sm">+ Agregar</button>
+            </div>
+            <div id="gallery-tag-pills" class="tag-pills"></div>
+            <p class="muted small">Sin contraseña: las obras de galería son públicas y no requieren llave de acceso.</p>
+          </div>
+        </div>
+      </form>
     </div>
   </section>
 </main>
@@ -1097,7 +1181,338 @@ document.querySelector('#image-form').onsubmit=async e=>{
   }catch(err){message(err.message,true)}finally{button.disabled=false}
 };
 
-blankPost();
+/* ------------------------------------------------------------------ */
+/* Galería ASCII                                                      */
+/* ------------------------------------------------------------------ */
+
+let galleryPosts=[],selectedGalleryId=null,selectedGalleryTags=new Set(),gallerySlugTouched=false,gallerySaveTimer=0,isGallerySaving=false;
+
+function blankGallery(){
+  selectedGalleryId=null;
+  gallerySlugTouched=false;
+  selectedGalleryTags=new Set();
+  const f=document.querySelector('#gallery-form');
+  f.reset();
+  f.elements.id.value='';
+  document.querySelector('#gallery-mode').textContent='Nueva obra ASCII';
+  document.querySelector('#gallery-status').textContent='';
+  document.querySelector('#gallery-preview').innerHTML='';
+  document.querySelector('#delete-gallery').disabled=true;
+  renderGalleryTags();
+  renderGalleryList();
+}
+
+function renderGalleryList(){
+  const root=document.querySelector('#gallery-list');
+  const filter=document.querySelector('#gallery-filter').value.trim().toLowerCase();
+  const filtered=galleryPosts.filter(g=>!filter||(g.title+' '+g.slug).toLowerCase().includes(filter));
+  if(!filtered.length){
+    const empty=document.createElement('div');
+    empty.className='empty';
+    empty.textContent=galleryPosts.length?'Sin coincidencias.':'Todavía no hay obras en la galería.';
+    root.replaceChildren(empty);
+  }else{
+    root.replaceChildren(...filtered.map(g=>{
+      const b=document.createElement('button');
+      b.className='post-item';
+      b.type='button';
+      b.setAttribute('aria-current',String(selectedGalleryId===g.id));
+      const title=document.createElement('span');
+      title.className='post-item-title';
+      title.textContent=g.title;
+      const meta=document.createElement('span');
+      meta.className='post-item-meta';
+      const slug=document.createElement('span');
+      slug.textContent=g.slug;
+      meta.append(slug);
+      if(g.subtitle){
+        const sub=document.createElement('span');
+        sub.className='badge badge-pub';
+        sub.textContent=g.subtitle;
+        meta.append(sub);
+      }
+      b.append(title,meta);
+      b.onclick=()=>editGallery(g.id);
+      return b;
+    }));
+  }
+}
+
+function renderGalleryTags(){
+  const root=document.querySelector('#gallery-tag-pills');
+  const used=new Set(galleryPosts.flatMap(g=>{try{return JSON.parse(g.tags||'[]');}catch{return[];}}));
+  const allTags=Array.from(used).sort();
+  if(!allTags.length){
+    root.innerHTML='<span class="muted small">Aún no hay etiquetas. Escríbela y pulsa Enter.</span>';
+    return;
+  }
+  root.replaceChildren(...allTags.map(name=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='tag-pill';
+    const active=selectedGalleryTags.has(name);
+    b.setAttribute('aria-pressed',String(active));
+    b.textContent='#'+name;
+    b.onclick=()=>{
+      if(selectedGalleryTags.has(name))selectedGalleryTags.delete(name);
+      else selectedGalleryTags.add(name);
+      renderGalleryTags();
+      scheduleGallerySave();
+    };
+    return b;
+  }));
+}
+
+function editGallery(id){
+  const g=galleryPosts.find(x=>x.id===id);
+  if(!g)return;
+  selectedGalleryId=id;
+  gallerySlugTouched=true;
+  selectedGalleryTags=new Set(tryParseTags(g.tags));
+  const f=document.querySelector('#gallery-form');
+  for(const k of ['id','slug','title','subtitle','content_html'])f.elements[k].value=g[k]??'';
+  document.querySelector('#gallery-mode').textContent='Editando obra';
+  document.querySelector('#gallery-status').textContent='Obra de la galería';
+  document.querySelector('#delete-gallery').disabled=false;
+  renderGalleryTags();
+  renderGalleryList();
+  previewGalleryHtml(f.elements.content_html.value);
+}
+
+function tryParseTags(value){
+  try{return JSON.parse(value||'[]');}catch{return[];}
+}
+
+function scheduleGallerySave(){
+  const f=document.querySelector('#gallery-form');
+  document.querySelector('#gallery-preview').innerHTML=previewGalleryHtml(f.elements.content_html.value);
+  if(!f.elements.title.value.trim()||!f.elements.slug.value.trim())return;
+  clearTimeout(gallerySaveTimer);
+  document.querySelector('#gallery-status').textContent='Cambios sin guardar…';
+  gallerySaveTimer=setTimeout(()=>{
+    document.querySelector('#gallery-status').textContent='Guardando…';
+    void saveGallery('draft',true);
+  },1000);
+}
+
+function previewGalleryHtml(html){
+  const box=document.querySelector('#gallery-preview');
+  if(!html.trim()){box.innerHTML='';return '';}
+  try{
+    const doc=new DOMParser().parseFromString(html,'text/html');
+    doc.querySelectorAll('script').forEach(el=>el.remove());
+    const body=doc.body?doc.body.innerHTML:html;
+    box.innerHTML=body;
+    return body;
+  }catch{box.innerHTML='No se pudo previsualizar el HTML.';return '';}
+}
+
+async function refreshGallery(){
+  try{
+    const data=await request('/ascii-gallery');
+    galleryPosts=data.posts??[];
+    renderGalleryList();
+    renderGalleryTags();
+  }catch(e){message(e.message,true);}
+}
+
+async function saveGallery(status,isAuto=false){
+  const f=document.querySelector('#gallery-form'),d=formData(f);
+  if(!d.title.trim()){
+    if(!isAuto)message('Escribe un título para la obra.',true);
+    return;
+  }
+  if(!d.slug.trim()){
+    if(!isAuto)message('Escribe un slug válido para la URL.',true);
+    return;
+  }
+  if(!d.content_html.trim()){
+    if(!isAuto)message('Pega el contenido HTML de la obra.',true);
+    return;
+  }
+  if(isGallerySaving)return;
+  isGallerySaving=true;
+  try{
+    const slug=d.slug.trim();
+    const title=d.title.trim();
+    const subtitle=d.subtitle?d.subtitle.trim():null;
+    const contentHtml=d.content_html.trim();
+    const tags=JSON.stringify([...selectedGalleryTags]);
+
+    // Extraer partes del HTML (cuerpo, estilos, scripts) para almacenarlas por separado
+    let bodyHtml=contentHtml,dataBlocksHtml='',scopedCss='',scriptContent='';
+    try{
+      const doc=new DOMParser().parseFromString(contentHtml,'text/html');
+      const styles=[];
+      doc.querySelectorAll('style').forEach(el=>{styles.push(el.textContent||'');el.remove();});
+      doc.querySelectorAll('link').forEach(el=>el.remove());
+      const bodyEl=doc.querySelector('body');
+      const bodyContent=bodyEl?bodyEl.innerHTML:contentHtml;
+      const scripts=[];
+      doc.querySelectorAll('script').forEach(el=>{
+        const type=(el.getAttribute('type')||'').trim().toLowerCase();
+        if(type==='text/plain'||type==='application/json'){
+          dataBlocksHtml+=(dataBlocksHtml?'\n':'')+el.outerHTML;
+        }else{
+          scripts.push(el.textContent||'');
+        }
+        el.remove();
+      });
+      bodyHtml=bodyEl?bodyEl.innerHTML:contentHtml;
+      scriptContent=scripts.join('\n');
+      scopedCss=scopeGalleryCss(styles.join('\n'),slug);
+    }catch{
+      /* Si falla la extracción, se guarda el HTML crudo en body_html */
+    }
+
+    const payload={slug,title,subtitle,body_html:bodyHtml,data_blocks_html:dataBlocksHtml,scoped_css:scopedCss,script_content:scriptContent,tags};
+    const data=d.id
+      ? await request('/ascii-gallery/'+encodeURIComponent(d.id),{method:'PUT',body:JSON.stringify(payload)})
+      : await request('/ascii-gallery',{method:'POST',body:JSON.stringify(payload)});
+    selectedGalleryId=data.gallery.id;
+    await refreshGallery();
+    editGallery(selectedGalleryId);
+    if(!isAuto)message(status==='published'?'Obra publicada en la galería.':'Borrador guardado.');
+  }catch(e){
+    message(e.message,true);
+  }finally{
+    isGallerySaving=false;
+  }
+}
+
+function scopeGalleryCss(css,slug){
+  const scope=\`.ascii-work[data-slug="\${slug}"]\`;
+  let out='';
+  let i=0;
+  const n=css.length;
+  while(i<n){
+    while(i<n&&css[i]<=' ')i++;
+    if(i>=n)break;
+    let braceStart=-1,depth=0,inString=false,stringChar='';
+    let j=i;
+    for(;j<n;j++){
+      const ch=css[j];
+      if(inString){if(ch==='\\')j++;else if(ch===stringChar)inString=false;continue;}
+      if(ch==='"'||ch==="'"){inString=true;stringChar=ch;continue;}
+      if(ch==='/'&&j+1<n&&css[j+1]==='*'){const end=css.indexOf('*/',j+2);if(end<0)break;j=end+1;continue;}
+      if(ch==='{'){if(depth===0)braceStart=j;depth++;}
+      else if(ch==='}'){depth--;if(depth===0&&braceStart>=0){
+        const prelude=css.slice(i,braceStart);
+        const block=css.slice(braceStart+1,j);
+        out+='\n'+scopeSelectors(prelude,scope)+'{'+block+'}';
+        i=j+1;
+        break;
+      }}
+    }
+    if(depth>0||braceStart<0){out+=css.slice(i);break;}
+  }
+  return out.trim()+'\n';
+}
+
+function scopeSelectors(prelude,scope){
+  const trimmed=prelude.trim();
+  if(trimmed.startsWith('@'))return prelude;
+  const parts=splitTopLevel(prelude,',');
+  return parts.map(part=>{
+    const sel=part.trim();
+    if(!sel)return sel;
+    if(/^:root(?![\w-])/i.test(sel))return scope+sel.slice(':root'.length);
+    let rest=sel,stripped=false;
+    while(true){
+      const m=/^(?:html|body)(?![\w-])/i.exec(rest);
+      if(!m)break;
+      rest=rest.slice(m[0].length);
+      stripped=true;
+      if(/^[.#[:]/.test(rest))return scope+rest;
+      const gap=/^\s*[>+~]?\s*/.exec(rest);
+      if(gap&&gap[0].length)rest=rest.slice(gap[0].length);
+      if(!rest)return scope;
+    }
+    if(stripped){rest=rest.trimStart();return rest?\`\${scope} \${rest}\`:scope;}
+    if(sel==='*')return \`\${scope} *\`;
+    return \`\${scope} \${sel}\`;
+  }).join(', ');
+}
+
+function splitTopLevel(text,separator){
+  const parts=[];let start=0,paren=0,bracket=0;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(ch==='/'&&i+1<text.length&&text[i+1]==='*'){const end=text.indexOf('*/',i+2);if(end<0)break;i=end+1;continue;}
+    if(ch==='"'||ch==="'"){const quote=ch;i++;while(i<text.length&&text[i]!==quote){if(text[i]==='\\')i++;i++;}continue;}
+    if(ch==='(')paren++;else if(ch===')')paren=Math.max(0,paren-1);
+    else if(ch==='[')bracket++;else if(ch===']')bracket=Math.max(0,bracket-1);
+    else if(ch===separator&&paren===0&&bracket===0){parts.push(text.slice(start,i));start=i+1;}
+  }
+  parts.push(text.slice(start));
+  return parts;
+}
+
+document.querySelector('#gallery-write-pane').addEventListener('input',()=>{
+  const pane=document.querySelector('#gallery-write-pane');
+  const previewPane=document.querySelector('#gallery-preview-pane');
+  const previewBtn=document.querySelector('.tab-btn[data-gallery-tab="preview"]');
+  const writeBtn=document.querySelector('.tab-btn[data-gallery-tab="write"]');
+  if(previewBtn.getAttribute('aria-selected')==='true'){
+    previewGalleryHtml(document.querySelector('#gallery-form').elements.content_html.value);
+  }
+});
+
+document.querySelectorAll('.tab-btn[data-gallery-tab]').forEach(b=>{
+  b.onclick=()=>{
+    const tab=b.dataset.galleryTab;
+    document.querySelectorAll('.tab-btn[data-gallery-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+    document.querySelector('#gallery-write-pane').classList.toggle('hidden',tab!=='write');
+    document.querySelector('#gallery-preview-pane').classList.toggle('hidden',tab!=='preview');
+    if(tab==='preview')previewGalleryHtml(document.querySelector('#gallery-form').elements.content_html.value);
+  };
+});
+
+document.querySelector('#gen-gallery-slug').onclick=()=>{
+  const f=document.querySelector('#gallery-form');
+  const title=f.elements.title.value.trim();
+  const base=title?slugify(title):randomSlug();
+  f.elements.slug.value=base;
+  gallerySlugTouched=true;
+  scheduleGallerySave();
+};
+
+document.querySelector('#gallery-filter').addEventListener('input',renderGalleryList);
+document.querySelector('#new-gallery').onclick=blankGallery;
+document.querySelector('#refresh-gallery').onclick=()=>void refreshGallery();
+
+const galleryForm=document.querySelector('#gallery-form');
+galleryForm.elements.title.addEventListener('input',()=>{
+  if(!gallerySlugTouched)galleryForm.elements.slug.value=slugify(galleryForm.elements.title.value);
+});
+galleryForm.elements.slug.addEventListener('input',()=>{gallerySlugTouched=true;});
+galleryForm.elements.content_html.addEventListener('input',scheduleGallerySave);
+
+document.querySelector('#save-gallery').onclick=()=>void saveGallery('published');
+document.querySelector('#delete-gallery').onclick=async()=>{
+  const id=galleryForm.elements.id.value;
+  if(id&&confirm('¿Borrar esta obra de la galería?'))try{
+    await request('/ascii-gallery/'+id,{method:'DELETE'});
+    blankGallery();
+    await refreshGallery();
+    message('Obra borrada.');
+  }catch(e){message(e.message,true)}
+};
+
+const galleryTagInput=document.querySelector('#gallery-tag-input');
+document.querySelector('#gallery-tag-add').onclick=()=>{
+  const raw=galleryTagInput.value.trim().replace(/^#+/,'').trim();
+  if(!raw)return;
+  selectedGalleryTags.add(raw);
+  galleryTagInput.value='';
+  renderGalleryTags();
+  scheduleGallerySave();
+};
+galleryTagInput.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();document.querySelector('#gallery-tag-add').click();}
+});
+
+blankGallery();
 void refresh().catch(e=>message(e.message,true));
 </script>
 </body>
@@ -1771,6 +2186,148 @@ export function createAdminRouter(identityFor: AdminIdentity) {
     if (!result.meta.changes) return jsonError('Imagen no encontrada.', 404);
     await context.env.IMAGES.delete(image.object_key).catch(() => undefined);
     return context.json({ ok: true });
+  });
+
+  type GalleryInput = {
+    slug?: unknown;
+    title?: unknown;
+    subtitle?: unknown;
+    body_html?: unknown;
+    data_blocks_html?: unknown;
+    scoped_css?: unknown;
+    script_content?: unknown;
+    tags?: unknown;
+  };
+
+  function isGalleryJsonRecord(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  async function validateGallery(
+    database: D1Database,
+    input: GalleryInput,
+    existingId?: string,
+  ): Promise<string | null> {
+    if (!isGalleryJsonRecord(input)) {
+      return 'Revisa los campos de la obra.';
+    }
+    if (
+      typeof input.slug !== 'string' ||
+      !/^[a-z\d]+(?:-[a-z\d]+)*$/i.test(input.slug) ||
+      input.slug.length > 180 ||
+      typeof input.title !== 'string' ||
+      !input.title.trim() ||
+      input.title.trim().length > 160 ||
+      (input.subtitle !== undefined && input.subtitle !== null &&
+        typeof input.subtitle !== 'string') ||
+      typeof input.body_html !== 'string' ||
+      input.body_html.length > 200_000 ||
+      typeof input.data_blocks_html !== 'string' ||
+      typeof input.scoped_css !== 'string' ||
+      typeof input.script_content !== 'string' ||
+      (input.tags !== undefined &&
+        typeof input.tags !== 'string')
+    ) {
+      return 'Revisa los campos de la obra.';
+    }
+    const duplicate = await database
+      .prepare('SELECT id FROM ascii_gallery_posts WHERE slug=?1 AND id<>?2 LIMIT 1')
+      .bind(input.slug, existingId ?? '')
+      .first();
+    if (duplicate) return 'Ese slug ya está en uso.';
+    return null;
+  }
+
+  admin.get('/api/admin/ascii-gallery', async (context) => {
+    const result = await context.env.DB.prepare(
+      `SELECT id,slug,title,subtitle,body_html,data_blocks_html,scoped_css,script_content,tags,
+        created_at AS createdAt,updated_at AS updatedAt
+       FROM ascii_gallery_posts ORDER BY created_at DESC, id`,
+    ).all<Record<string, unknown>>();
+    return context.json({
+      posts: (result.results ?? []).map((g) => ({
+        ...g,
+        tags: typeof g.tags === 'string' ? g.tags : '[]',
+      })),
+    });
+  });
+
+  admin.post('/api/admin/ascii-gallery', async (context) => {
+    let input: GalleryInput;
+    try {
+      input = await context.req.json<GalleryInput>();
+    } catch {
+      return jsonError('JSON inválido.');
+    }
+    const error = await validateGallery(context.env.DB, input);
+    if (error) return jsonError(error);
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const tags = typeof input.tags === 'string' ? input.tags : '[]';
+    try {
+      await context.env.DB.prepare(
+        `INSERT INTO ascii_gallery_posts(id,slug,title,subtitle,body_html,data_blocks_html,scoped_css,script_content,tags,created_at,updated_at)
+         VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?10)`,
+      ).bind(
+        id,
+        input.slug,
+        (input.title as string).trim(),
+        typeof input.subtitle === 'string' ? input.subtitle.trim() || null : null,
+        input.body_html,
+        input.data_blocks_html,
+        input.scoped_css,
+        input.script_content,
+        tags,
+        now,
+      );
+      return context.json({ gallery: { id } }, 201);
+    } catch {
+      return jsonError('No se pudo guardar la obra de la galería.', 409);
+    }
+  });
+
+  admin.put('/api/admin/ascii-gallery/:id', async (context) => {
+    const id = context.req.param('id');
+    let input: GalleryInput;
+    try {
+      input = await context.req.json<GalleryInput>();
+    } catch {
+      return jsonError('JSON inválido.');
+    }
+    const error = await validateGallery(context.env.DB, input, id);
+    if (error) return jsonError(error);
+    const tags = typeof input.tags === 'string' ? input.tags : '[]';
+    try {
+      const result = await context.env.DB.prepare(
+        `UPDATE ascii_gallery_posts SET slug=?1,title=?2,subtitle=?3,body_html=?4,
+         data_blocks_html=?5,scoped_css=?6,script_content=?7,tags=?8,
+         updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?9`,
+      ).bind(
+        input.slug,
+        (input.title as string).trim(),
+        typeof input.subtitle === 'string' ? input.subtitle.trim() || null : null,
+        input.body_html,
+        input.data_blocks_html,
+        input.scoped_css,
+        input.script_content,
+        tags,
+        id,
+      ).run();
+      if (!result.meta.changes)
+        return jsonError('Obra de galería no encontrada.', 404);
+      return context.json({ gallery: { id } });
+    } catch {
+      return jsonError('No se pudo actualizar la obra de la galería.', 409);
+    }
+  });
+
+  admin.delete('/api/admin/ascii-gallery/:id', async (context) => {
+    const result = await context.env.DB.prepare(
+      'DELETE FROM ascii_gallery_posts WHERE id=?1',
+    ).bind(context.req.param('id')).run();
+    return result.meta.changes
+      ? context.json({ ok: true })
+      : jsonError('Obra de galería no encontrada.', 404);
   });
 
   return admin;

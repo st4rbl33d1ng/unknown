@@ -1,7 +1,6 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import TextButton from '../../components/TextButton.astro';
-import { ASCII_POSTS } from '../../data/ascii-posts';
 ---
 
 <SiteLayout title="ascii // unknown">
@@ -22,33 +21,92 @@ import { ASCII_POSTS } from '../../data/ascii-posts';
       <p class="eyebrow">galería pública · sin contraseña</p>
     </header>
 
-    <section class="row-list" aria-label="Publicaciones ASCII">
-      {ASCII_POSTS.map((post) => (
-        <article class="post-row">
-          <div class="post-row-main">
-            <a class="post-row-title" href={`/ascii/${post.slug}/`}>
-              <span class="post-row-prefix" aria-hidden="true">
-                &gt;
-              </span>
-              {post.title}
-            </a>
-            <p class="post-row-meta">
-              <span class="post-row-tag">{post.subtitle}</span>
-              {post.tags.length > 0 && <span aria-hidden="true">·</span>}
-              {post.tags.map((tag) => (
-                <span class="post-row-tag">#{tag}</span>
-              ))}
-              <span aria-hidden="true">·</span>
-              <span class="post-row-status">público</span>
-            </p>
-          </div>
-          <div class="post-row-stats">
-            <time class="post-row-date" datetime={post.date}>
-              {post.date}
-            </time>
-          </div>
-        </article>
-      ))}
+    <section class="row-list" aria-label="Publicaciones ASCII" id="gallery-list">
+      <p class="muted small">cargando galería…</p>
     </section>
   </main>
+
+  <script is:inline type="module">
+    const apiBase = (() => {
+      const meta = document.querySelector<HTMLMetaElement>(
+        'meta[name="api-base-url"]',
+      );
+      const content = meta?.content.replace(/\/+$/, '');
+      if (content) return content;
+      const local = ['localhost', '127.0.0.1'].includes(
+        window.location.hostname,
+      );
+      return local ? 'http://127.0.0.1:8787' : '';
+    })();
+
+    async function loadGallery() {
+      if (!apiBase) {
+        document.querySelector('#gallery-list')!.innerHTML =
+          '<p class="error-text">api no configurada para este entorno</p>';
+        return;
+      }
+      try {
+        const res = await fetch(`${apiBase}/api/ascii-gallery`, {
+          cache: 'no-store',
+        });
+        if (!res.ok) throw new Error('No se pudo cargar la galería.');
+        const { posts } = (await res.json()) as {
+          posts: Array<{
+            slug: string;
+            title: string;
+            subtitle: string | null;
+            tags: string[];
+            createdAt: string;
+          }>;
+        };
+        const root = document.querySelector('#gallery-list')!;
+        root.innerHTML = '';
+        if (!posts.length) {
+          root.innerHTML =
+            '<p class="muted small">La galería está todavía vacía.</p>';
+          return;
+        }
+        posts.forEach((post) => {
+          const article = document.createElement('article');
+          article.className = 'post-row';
+          const link = document.createElement('a');
+          link.className = 'post-row-title';
+          link.href = `/ascii/view/?slug=${encodeURIComponent(post.slug)}`;
+          link.innerHTML = `<span class="post-row-prefix" aria-hidden="true">&gt;</span>${post.title}`;
+          const meta = document.createElement('p');
+          meta.className = 'post-row-meta';
+          if (post.subtitle) {
+            const sub = document.createElement('span');
+            sub.className = 'post-row-tag';
+            sub.textContent = post.subtitle;
+            meta.append(sub);
+          }
+          post.tags.forEach((tag) => {
+            const t = document.createElement('span');
+            t.className = 'post-row-tag';
+            t.textContent = '#' + tag;
+            meta.append(t);
+          });
+          const pub = document.createElement('span');
+          pub.setAttribute('aria-hidden', 'true');
+          pub.textContent = '· público';
+          meta.append(pub);
+          const time = document.createElement('time');
+          time.className = 'post-row-date';
+          time.dateTime = post.createdAt;
+          time.textContent = post.createdAt;
+          const stats = document.createElement('div');
+          stats.className = 'post-row-stats';
+          stats.append(time);
+          article.append(link, meta, stats);
+          root.append(article);
+        });
+      } catch {
+        document.querySelector('#gallery-list')!.innerHTML =
+          '<p class="error-text">no se pudo conectar con la api</p>';
+      }
+    }
+
+    void loadGallery();
+  </script>
 </SiteLayout>

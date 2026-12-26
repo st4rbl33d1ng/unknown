@@ -1,0 +1,127 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import TextButton from '../../components/TextButton.astro';
+---
+
+<SiteLayout title="ascii // unknown">
+  <main class="shell showcase">
+    <div class="post-topbar">
+      <TextButton shortcut="esc" href="/ascii/">
+        volver a galería
+      </TextButton>
+    </div>
+
+    <article class="reading-column" id="gallery-article" hidden>
+      <header class="reading-header">
+        <p class="eyebrow" id="gallery-eyebrow">arte ascii // publicación pública</p>
+        <h1 id="gallery-title"></h1>
+        <p class="ascii-subtitle" id="gallery-subtitle"></p>
+        <p class="ascii-meta">
+          <time id="gallery-date"></time>
+          <span aria-hidden="true">·</span>
+          <span>público</span>
+        </p>
+        <div id="gallery-tags" class="tag-list" aria-label="Etiquetas"></div>
+      </header>
+
+      <div class="ascii-stage-wrap">
+        <div class="ascii-frame">
+          <div class="ascii-work" id="gallery-work"></div>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <script is:inline type="module">
+    const slug = new URL(window.location.href).searchParams.get('slug') ?? '';
+    const apiBase = (() => {
+      const meta = document.querySelector<HTMLMetaElement>(
+        'meta[name="api-base-url"]',
+      );
+      const content = meta?.content.replace(/\/+$/, '');
+      if (content) return content;
+      const local = ['localhost', '127.0.0.1'].includes(
+        window.location.hostname,
+      );
+      return local ? 'http://127.0.0.1:8787' : '';
+    })();
+
+    async function loadGalleryPost() {
+      if (!slug) {
+        document.querySelector('#gallery-title')!.textContent = 'slug no proporcionado';
+        return;
+      }
+      if (!apiBase) {
+        document.querySelector('#gallery-title')!.textContent = 'api no configurada para este entorno';
+        return;
+      }
+      try {
+        const res = await fetch(
+          `${apiBase}/api/ascii-gallery/${encodeURIComponent(slug)}`,
+          { cache: 'no-store' },
+        );
+        if (res.status === 404) {
+          document.querySelector('#gallery-title')!.textContent = 'obra no encontrada';
+          return;
+        }
+        if (!res.ok) throw new Error('No se pudo cargar la obra.');
+        const post = (await res.json()) as {
+          slug: string;
+          title: string;
+          subtitle: string | null;
+          bodyHtml: string;
+          dataBlocksHtml: string;
+          scopedCss: string;
+          scriptContent: string;
+          tags: string[];
+        };
+
+        document.title = `${post.title} // ascii // unknown`;
+        const titleEl = document.querySelector('#gallery-title')!;
+        titleEl.textContent = post.title;
+        document.querySelector('#gallery-subtitle')!.textContent = post.subtitle ?? '';
+        document.querySelector('#gallery-date')!.textContent = new Date()
+          .toISOString()
+          .slice(0, 10);
+
+        const tagsEl = document.querySelector('#gallery-tags')!;
+        tagsEl.innerHTML = '';
+        post.tags.forEach((tag) => {
+          const badge = document.createElement('span');
+          badge.className = 'post-row-tag';
+          badge.textContent = '#' + tag;
+          tagsEl.append(badge);
+        });
+
+        const work = document.querySelector('#gallery-work')!;
+        work.setAttribute('data-slug', post.slug);
+
+        const styleEl = document.createElement('style');
+        styleEl.textContent = post.scopedCss;
+        work.appendChild(styleEl);
+
+        const fragment = document.createRange().createContextualFragment(
+          post.bodyHtml,
+        );
+        work.appendChild(fragment);
+
+        const dataFrag = document.createRange().createContextualFragment(
+          post.dataBlocksHtml,
+        );
+        work.appendChild(dataFrag);
+
+        if (post.scriptContent.trim()) {
+          const script = document.createElement('script');
+          script.textContent = post.scriptContent;
+          document.body.appendChild(script);
+        }
+
+        document.querySelector('#gallery-article')!.hidden = false;
+      } catch {
+        document.querySelector('#gallery-title')!.textContent = 'no se pudo cargar la obra';
+      }
+    }
+
+    void loadGalleryPost();
+  </script>
+</SiteLayout>
