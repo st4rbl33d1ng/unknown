@@ -1,6 +1,7 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import TextButton from '../../components/TextButton.astro';
+import { ASCII_POSTS } from '../../data/ascii-posts';
 ---
 
 <SiteLayout title="ascii // unknown">
@@ -22,7 +23,24 @@ import TextButton from '../../components/TextButton.astro';
     </header>
 
     <section class="row-list" aria-label="Publicaciones ASCII" id="gallery-list">
-      <p class="muted small">cargando galería…</p>
+      {ASCII_POSTS.map((post) => (
+        <article class="post-row" data-static-slug={post.slug}>
+          <div class="post-row-main">
+            <a class="post-row-title" href={`/ascii/${post.slug}/`}>
+              <span class="post-row-prefix" aria-hidden="true">&gt;</span>
+              {post.title}
+            </a>
+            <p class="post-row-meta">
+              {post.subtitle && <span class="post-row-tag">{post.subtitle}</span>}
+              {post.tags.map((tag) => <span class="post-row-tag">#{tag}</span>)}
+              <span class="post-row-status">público</span>
+            </p>
+          </div>
+          <div class="post-row-stats">
+            <time class="post-row-date" datetime={post.date}>{post.date}</time>
+          </div>
+        </article>
+      ))}
     </section>
   </main>
 
@@ -60,13 +78,12 @@ import TextButton from '../../components/TextButton.astro';
           }>;
         };
         const root = document.querySelector('#gallery-list')!;
-        root.innerHTML = '';
-        if (!posts.length) {
-          root.innerHTML =
-            '<p class="muted small">La galería está todavía vacía.</p>';
-          return;
-        }
+        const existing = new Set(
+          Array.from(root.querySelectorAll<HTMLElement>('[data-static-slug]'))
+            .map((item) => item.dataset.staticSlug),
+        );
         posts.forEach((post) => {
+          if (existing.has(post.slug)) return;
           const article = document.createElement('article');
           article.className = 'post-row';
           const link = document.createElement('a');
