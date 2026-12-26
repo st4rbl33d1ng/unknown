@@ -18,4 +18,13 @@ export const ASCII_POSTS: AsciiPost[] = [
     date: '2026-12-25',
     tags: ['arte', 'ascii', 'pintura'],
   },
+  {
+    slug: 'resistance',
+    file: 'resistance.html',
+    title: 'i',
+    eyebrow: '',
+    subtitle: '',
+    date: '2026-12-25',
+    tags: [],
+  },
 ];
