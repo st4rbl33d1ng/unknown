@@ -199,7 +199,7 @@ th{color:var(--muted);font-weight:700;text-transform:uppercase;font-size:.73rem;
     'comments:Comentarios',
     'stats:Visitas',
     'images:Imágenes',
-    'galería:Galería ASCII',
+    'galeria:Galería ASCII',
   ]
     .map((entry, index) => {
       const [id, label] = entry.split(':');
@@ -1514,6 +1514,7 @@ galleryTagInput.addEventListener('keydown',e=>{
 
 blankGallery();
 void refresh().catch(e=>message(e.message,true));
+void refreshGallery();
 </script>
 </body>
 </html>`;
